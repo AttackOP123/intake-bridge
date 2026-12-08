@@ -23,6 +23,8 @@ const CATEGORY_META = Object.freeze({
   hazards: { fieldId: "edit-incident-type", label: "Hazard" },
 });
 
+const TOKEN_CHAR_RE = /[\p{L}\p{N}]/u;
+
 /**
  * Return true when the span does not border adjacent Unicode letters or digits.
  * @param {string} source
@@ -33,23 +35,22 @@ const CATEGORY_META = Object.freeze({
 function isTokenBoundary(source, start, length) {
   const prev = start > 0 ? source[start - 1] : "";
   const next = start + length < source.length ? source[start + length] : "";
-  return !/[\p{L}\p{N}]/u.test(prev) && !/[\p{L}\p{N}]/u.test(next);
+  return !TOKEN_CHAR_RE.test(prev) && !TOKEN_CHAR_RE.test(next);
 }
 
 /**
- * Find case-insensitive non-empty spans for a candidate phrase in source text.
- * @param {string} source
+ * Find case-insensitive non-empty spans for a candidate phrase in pre-lowercased source text.
+ * @param {{ source: string, lowerSource: string }} input
  * @param {string} phrase
  * @param {EvidenceCategory} category
  * @returns {Array<{ start: number, end: number, category: EvidenceCategory }>}
  */
-function findMatches(source, phrase, category) {
+function findMatches({ source, lowerSource }, phrase, category) {
   const clean = phrase.trim();
   const isSingleDigit = /^\d$/.test(clean);
   if (clean.length < 2 && !isSingleDigit) {
     return [];
   }
-  const lowerSource = source.toLowerCase();
   const lowerPhrase = clean.toLowerCase();
   /** @type {Array<{ start: number, end: number, category: EvidenceCategory }>} */
   const hits = [];
@@ -69,14 +70,14 @@ function findMatches(source, phrase, category) {
 
 /**
  * Append phrase spans for a list of strings under one evidence category.
- * @param {string} message
+ * @param {{ source: string, lowerSource: string }} input
  * @param {string[]} items
  * @param {EvidenceCategory} category
  * @param {Array<{ start: number, end: number, category: EvidenceCategory }>} out
  */
-function pushListSpans(message, items, category, out) {
+function pushListSpans(input, items, category, out) {
   for (const item of items) {
-    out.push(...findMatches(message, item, category));
+    out.push(...findMatches(input, item, category));
   }
 }
 
@@ -88,20 +89,21 @@ function pushListSpans(message, items, category, out) {
  * @returns {Array<{ start: number, end: number, category: EvidenceCategory }>}
  */
 function collectCandidateSpans(message, form, extraKeywords = []) {
+  const input = { source: message, lowerSource: message.toLowerCase() };
   /** @type {Array<{ start: number, end: number, category: EvidenceCategory }>} */
   const raw = [];
   if (form.locationText) {
-    raw.push(...findMatches(message, form.locationText, "location"));
+    raw.push(...findMatches(input, form.locationText, "location"));
   }
-  pushListSpans(message, form.symptoms, "symptoms", raw);
-  pushListSpans(message, extraKeywords, "symptoms", raw);
-  pushListSpans(message, form.hazards, "hazards", raw);
-  pushListSpans(message, form.medicalNoteFacts, "medicines", raw);
+  pushListSpans(input, form.symptoms, "symptoms", raw);
+  pushListSpans(input, extraKeywords, "symptoms", raw);
+  pushListSpans(input, form.hazards, "hazards", raw);
+  pushListSpans(input, form.medicalNoteFacts, "medicines", raw);
   if (form.peopleAffected && form.peopleAffected !== "unknown") {
-    raw.push(...findMatches(message, form.peopleAffected, "people"));
+    raw.push(...findMatches(input, form.peopleAffected, "people"));
   }
   if (form.patientAgeGroup && form.patientAgeGroup !== "unknown") {
-    raw.push(...findMatches(message, form.patientAgeGroup, "people"));
+    raw.push(...findMatches(input, form.patientAgeGroup, "people"));
   }
   return raw;
 }
