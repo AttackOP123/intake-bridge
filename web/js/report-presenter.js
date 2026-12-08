@@ -146,6 +146,7 @@ export function presentReport({ state, checklistCtrl, report, opts = {} }) {
   });
   void syncResultEnhancements(state, enriched, readFormInputs().message);
   syncShareUi(state, enriched);
+  document.getElementById("bridge-ready-card")?.classList.add("hidden");
 }
 
 /**

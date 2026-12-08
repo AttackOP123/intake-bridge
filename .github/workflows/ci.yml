@@ -59,3 +59,24 @@ jobs:
           path: |
             coverage/lcov.info
             docs/evaluation.md
+
+  docker-health:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+
+      - name: Build and smoke-test Cloud Run Docker container
+        run: |
+          docker build -t intake-bridge:ci .
+          docker run -d --name ib-ci -p 8080:8080 -e PORT=8080 intake-bridge:ci
+          trap 'docker rm -f ib-ci >/dev/null 2>&1 || true' EXIT
+          for i in $(seq 1 15); do
+            if curl -fsS http://127.0.0.1:8080/api/v1/health | grep -q '"ok":true'; then
+              exit 0
+            fi
+            sleep 1
+          done
+          docker logs ib-ci
+          exit 1

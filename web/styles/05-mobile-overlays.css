@@ -33,6 +33,29 @@
   }
 }
 
+.bridge-workspace {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.bridge-input-col,
+.bridge-output-col {
+  min-width: 0;
+}
+
+@media (min-width: 1080px) {
+  .container {
+    max-width: 1240px;
+  }
+  .bridge-workspace {
+    grid-template-columns: minmax(360px, 0.92fr) minmax(0, 1.08fr);
+    gap: var(--space-5);
+    align-items: start;
+  }
+}
+
 .quick-panel {
   margin-top: var(--space-3);
   padding: var(--space-4);

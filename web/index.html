@@ -227,479 +227,533 @@
       </div>
       <div id="mode-notice" class="notice hidden" role="status" aria-live="polite"></div>
 
-      <section class="card card-rail-teal" aria-labelledby="quick-mode-heading">
-        <div class="section-head">
-          <div class="section-title-row">
-            <svg class="icon" aria-hidden="true"><use href="#icon-check" /></svg>
-            <div>
-              <h2 id="quick-mode-heading">Guided quick check (no typing needed)</h2>
-              <p class="subtitle">
-                Pick a situation tile or answer 5 large-button questions offline.
-              </p>
-            </div>
-          </div>
-          <button
-            type="button"
-            id="quick-mode-toggle-btn"
-            class="btn btn-primary"
-            aria-expanded="false"
-            aria-controls="quick-mode-panel"
-          >
-            Start quick check
-          </button>
-        </div>
-        <div id="qm-incident-tiles" class="tile-grid" aria-label="Visual incident picker"></div>
-        <div id="quick-mode-panel" class="quick-panel hidden">
-          <p id="qm-progress" class="subtitle"></p>
-          <h3 id="qm-prompt"></h3>
-          <div id="qm-options" class="quick-options"></div>
-          <div class="quick-footer">
-            <button type="button" id="qm-back-btn" class="btn btn-secondary">Back</button>
-          </div>
-        </div>
-      </section>
-
-      <section class="card card-rail-info" aria-labelledby="intake-heading">
-        <div class="section-head">
-          <div class="section-title-row">
-            <svg class="icon" aria-hidden="true"><use href="#icon-info" /></svg>
-            <h2 id="intake-heading">Tell us what happened</h2>
-          </div>
-          <button type="button" id="consent-open-btn" class="btn btn-link">
-            Privacy &amp; mode
-          </button>
-        </div>
-
-        <div class="examples-row" aria-label="Try a sample scenario">
-          <span class="examples-label">Examples:</span>
-          <button type="button" class="btn btn-chip example-btn" data-example="unresponsive">
-            Not breathing
-          </button>
-          <button type="button" class="btn btn-chip example-btn" data-example="snakebite">
-            Snakebite
-          </button>
-          <button type="button" class="btn btn-chip example-btn" data-example="chest_pain">
-            Chest pain
-          </button>
-          <button type="button" class="btn btn-chip example-btn" data-example="minor">
-            Minor cut
-          </button>
-        </div>
-
-        <form id="intake-form" novalidate>
-          <div class="field-group">
-            <div class="section-head">
-              <label for="message-input"
-                >What is happening? (required unless using quick check)</label
-              >
-              <div id="voice-controls" class="voice-controls hidden">
-                <label class="sr-only" for="voice-lang">Dictation language</label>
-                <select id="voice-lang" aria-label="Dictation language">
-                  <option value="en-IN">English (India)</option>
-                  <option value="hi-IN">Hindi</option>
-                  <option value="mr-IN">Marathi</option>
-                </select>
-                <button
-                  type="button"
-                  id="speak-btn"
-                  class="btn btn-secondary btn-sm"
-                  aria-pressed="false"
-                >
-                  Speak
-                </button>
-              </div>
-            </div>
-            <textarea
-              id="message-input"
-              name="message"
-              rows="4"
-              maxlength="3000"
-              aria-describedby="message-hint message-count voice-disclosure"
-              placeholder="Example: Man collapsed near Metro Gate 2, not responding, breathing is shallow..."
-            ></textarea>
-            <div class="field-meta">
-              <span id="message-hint">Any language, including Hinglish or Devanagari.</span>
-              <span id="message-count" aria-live="off">0 / 3000</span>
-            </div>
-            <p id="voice-disclosure" class="field-hint">
-              Voice note: when using Speak, some browsers send dictation audio to their speech
-              service. Intake Bridge never records or uploads audio.
-            </p>
-          </div>
-
-          <div class="field-group">
-            <label for="notes-input">Medical notes (optional)</label>
-            <textarea
-              id="notes-input"
-              name="medicalNotes"
-              rows="2"
-              maxlength="4000"
-              aria-describedby="notes-hint notes-count"
-              placeholder="Example: Takes blood pressure pills, allergic to penicillin, diabetic..."
-            ></textarea>
-            <div class="field-meta">
-              <span id="notes-hint">Shown verbatim in the handover brief.</span>
-              <span id="notes-count" aria-live="off">0 / 4000</span>
-            </div>
-          </div>
-
-          <div class="field-group">
-            <label for="photo-input"
-              >Scene photos (optional, up to 2 — EXIF &amp; GPS stripped)</label
-            >
-            <input id="photo-input" type="file" accept="image/*" capture="environment" multiple />
-            <div id="photo-previews" class="photo-previews" aria-live="polite"></div>
-          </div>
-
-          <div class="field-group">
-            <div class="btn-row">
-              <button type="button" id="add-location-btn" class="btn btn-secondary btn-sm">
-                Add my approximate location
-              </button>
-            </div>
-            <p id="location-helper-status" class="field-hint" aria-live="polite">
-              Optional: adds browser coordinates and maps link to script/share only (never sent to
-              server or Gemini).
-            </p>
-          </div>
-
-          <div class="form-actions">
-            <button type="submit" id="submit-btn" class="btn btn-primary">
-              Create dispatch &amp; safety check
-            </button>
-            <button type="button" id="clear-btn" class="btn btn-secondary">Clear</button>
-          </div>
-        </form>
-
-        <div id="status-region" class="status-region" role="status" aria-live="polite"></div>
-      </section>
-
-      <section
-        id="pipeline-stepper-box"
-        class="card card-rail-info hidden"
-        aria-label="Check progress"
-      >
-        <ol id="pipeline-stepper-list" class="stepper-list"></ol>
-        <div id="results-skeleton" class="skeleton-card hidden" aria-hidden="true">
-          <div class="skeleton-line"></div>
-          <div class="skeleton-line"></div>
-          <div class="skeleton-line"></div>
-        </div>
-      </section>
-
-      <section id="results-section" class="results hidden" aria-labelledby="results-heading">
-        <nav class="jump-nav" aria-label="Jump to section">
-          <a class="jump-pill" href="#top-call-112">
-            <span class="dot dot-urgent" aria-hidden="true"></span><span>Call</span>
-          </a>
-          <a class="jump-pill" href="#form-section">
-            <span class="dot dot-info" aria-hidden="true"></span><span>Form</span>
-          </a>
-          <a class="jump-pill" href="#checklist-section">
-            <span class="dot dot-verified" aria-hidden="true"></span><span>Checklist</span>
-          </a>
-          <a class="jump-pill" href="#handover-section">
-            <span class="dot dot-teal" aria-hidden="true"></span><span>Handover</span>
-          </a>
-          <a class="jump-pill" href="#followup-section">
-            <span class="dot dot-urgent" aria-hidden="true"></span><span>Missing info</span>
-          </a>
-        </nav>
-
-        <div class="section-head">
-          <h2 id="results-heading" tabindex="-1">Verified Emergency Summary</h2>
-          <span class="badge-tag tag-info" id="elapsed-timer-badge" aria-live="off">
-            Time since you started: <span id="elapsed-timer-value" class="key-fact">0:00</span>
-          </span>
-        </div>
-
-        <div id="triage-banner" class="triage-banner"></div>
-        <div id="triage-meter" class="triage-meter" aria-label="Triage level meter"></div>
-        <div id="contradictions-box" class="alert-box hidden"></div>
-
-        <section
-          id="photo-confirm-box"
-          class="card card-rail-ai hidden"
-          aria-labelledby="photo-confirm-heading"
-        >
-          <div class="section-title-row">
-            <svg class="icon" aria-hidden="true"><use href="#icon-spark" /></svg>
-            <h3 id="photo-confirm-heading">AI-derived photo observations (confirm)</h3>
-          </div>
-          <div id="photo-confirm-list"></div>
-        </section>
-
-        <section
-          id="evidence-box-wrapper"
-          class="card card-rail-verified hidden"
-          aria-labelledby="evidence-heading"
-        >
-          <div class="section-title-row">
-            <svg class="icon" aria-hidden="true"><use href="#icon-check" /></svg>
-            <h3 id="evidence-heading">What was understood from your message</h3>
-          </div>
-          <p id="evidence-message-box" class="evidence-box"></p>
-          <div class="evidence-legend">
-            <span class="ev-span ev-location">Location (solid)</span>
-            <span class="ev-span ev-symptoms">Symptoms (dashed)</span>
-            <span class="ev-span ev-people">People (dotted)</span>
-            <span class="ev-span ev-medicines">Notes (double)</span>
-            <span class="ev-span ev-hazards">Hazards (wavy)</span>
-          </div>
-        </section>
-
-        <section class="card card-rail-urgent" aria-labelledby="reassess-heading">
-          <div class="section-title-row">
-            <svg class="icon" aria-hidden="true"><use href="#icon-alert" /></svg>
-            <h3 id="reassess-heading">Things changed? Reassess immediately</h3>
-          </div>
-          <div class="btn-row">
-            <button
-              type="button"
-              class="btn btn-secondary btn-sm reassess-preset-btn"
-              data-preset="unresponsive"
-            >
-              Now unresponsive
-            </button>
-            <button
-              type="button"
-              class="btn btn-secondary btn-sm reassess-preset-btn"
-              data-preset="not_breathing"
-            >
-              Stopped breathing
-            </button>
-            <button
-              type="button"
-              class="btn btn-secondary btn-sm reassess-preset-btn"
-              data-preset="heavy_bleeding"
-            >
-              Heavy bleeding started
-            </button>
-          </div>
-          <div class="reassess-custom">
-            <label class="sr-only" for="reassess-note-input">Update note</label>
-            <input
-              id="reassess-note-input"
-              type="text"
-              maxlength="300"
-              placeholder="Other change (e.g., woke up, moved indoors)"
-            />
-            <button type="button" id="reassess-submit-btn" class="btn btn-primary btn-sm">
-              Update status
-            </button>
-          </div>
-        </section>
-
-        <div class="grid-two">
-          <section class="card card-rail-teal" aria-labelledby="script-heading">
-            <div class="section-head">
-              <div class="section-title-row">
-                <svg class="icon" aria-hidden="true"><use href="#icon-clipboard" /></svg>
-                <h3 id="script-heading">Read this to the dispatcher</h3>
-              </div>
-              <div class="btn-row">
-                <button type="button" id="read-aloud-btn" class="btn btn-secondary btn-sm">
-                  Read aloud
-                </button>
-                <button type="button" id="copy-script-btn" class="btn btn-secondary btn-sm">
-                  Copy script
-                </button>
-              </div>
-            </div>
-            <ul id="dispatcher-script-list" class="provenance-list"></ul>
-          </section>
-
-          <section
-            id="followup-section"
-            class="card card-rail-urgent"
-            aria-labelledby="followup-heading"
-          >
-            <div class="section-title-row">
-              <svg class="icon" aria-hidden="true"><use href="#icon-alert" /></svg>
-              <h3 id="followup-heading">Quick follow-up questions</h3>
-            </div>
-            <ul id="followup-list" class="plain-list missing-highlight"></ul>
-            <div id="not-found-box" class="sub-box hidden">
-              <h4>Not found in your message (excluded)</h4>
-              <ul id="not-found-list" class="plain-list"></ul>
-            </div>
-          </section>
-        </div>
-
-        <div class="grid-two">
-          <section
-            id="checklist-section"
-            class="card card-rail-verified"
-            aria-labelledby="checklist-heading"
-          >
+      <div class="bridge-workspace">
+        <div class="bridge-input-col">
+          <section class="card card-rail-teal" aria-labelledby="quick-mode-heading">
             <div class="section-head">
               <div class="section-title-row">
                 <svg class="icon" aria-hidden="true"><use href="#icon-check" /></svg>
-                <h3 id="checklist-heading">While you wait — Do</h3>
-              </div>
-              <div class="btn-row">
-                <span id="checklist-progress" class="badge-tag tag-verified">0 of 0 done</span>
-                <button
-                  type="button"
-                  id="checklist-focus-btn"
-                  class="btn btn-secondary btn-sm"
-                  aria-pressed="false"
-                >
-                  Focus mode
-                </button>
-              </div>
-            </div>
-            <ol id="checklist-items" class="checklist-interactive"></ol>
-            <div id="checklist-focus-nav" class="btn-row hidden">
-              <button type="button" id="checklist-prev-btn" class="btn btn-secondary btn-sm">
-                Back step
-              </button>
-              <button type="button" id="checklist-next-btn" class="btn btn-primary btn-sm">
-                Next step
-              </button>
-            </div>
-
-            <div id="cpr-helper-box" class="cpr-box hidden" aria-labelledby="cpr-helper-heading">
-              <div class="section-head">
-                <h4 id="cpr-helper-heading">Hands-only CPR rhythm helper</h4>
-                <button
-                  type="button"
-                  id="cpr-start-btn"
-                  class="btn btn-primary btn-sm"
-                  aria-pressed="false"
-                >
-                  Start rhythm helper
-                </button>
-              </div>
-              <p id="cpr-meta-text" class="field-hint"></p>
-              <div class="section-head">
-                <div id="cpr-beat-ring" class="cpr-beat-ring" aria-live="off">0</div>
                 <div>
-                  <label class="checkbox-label" for="cpr-sound-chk">
-                    <input id="cpr-sound-chk" type="checkbox" /> Sound cue (off by default)
-                  </label>
-                  <label class="checkbox-label" for="cpr-vibrate-chk">
-                    <input id="cpr-vibrate-chk" type="checkbox" /> Vibration cue (where supported)
-                  </label>
+                  <h2 id="quick-mode-heading">Guided quick check (no typing needed)</h2>
+                  <p class="subtitle">
+                    Pick a situation tile or answer 5 large-button questions offline.
+                  </p>
                 </div>
+              </div>
+              <button
+                type="button"
+                id="quick-mode-toggle-btn"
+                class="btn btn-primary"
+                aria-expanded="false"
+                aria-controls="quick-mode-panel"
+              >
+                Start quick check
+              </button>
+            </div>
+            <div id="qm-incident-tiles" class="tile-grid" aria-label="Visual incident picker"></div>
+            <div id="quick-mode-panel" class="quick-panel hidden">
+              <p id="qm-progress" class="subtitle"></p>
+              <h3 id="qm-prompt"></h3>
+              <div id="qm-options" class="quick-options"></div>
+              <div class="quick-footer">
+                <button type="button" id="qm-back-btn" class="btn btn-secondary">Back</button>
               </div>
             </div>
           </section>
 
-          <section id="donot-section" class="card card-rail-urgent" aria-labelledby="donot-heading">
-            <div class="section-title-row">
-              <svg class="icon" aria-hidden="true"><use href="#icon-alert" /></svg>
-              <h3 id="donot-heading">Do NOT do</h3>
+          <section class="card card-rail-info" aria-labelledby="intake-heading">
+            <div class="section-head">
+              <div class="section-title-row">
+                <svg class="icon" aria-hidden="true"><use href="#icon-info" /></svg>
+                <h2 id="intake-heading">Tell us what happened</h2>
+              </div>
+              <button type="button" id="consent-open-btn" class="btn btn-link">
+                Privacy &amp; mode
+              </button>
             </div>
-            <ul id="donot-items" class="step-list"></ul>
+
+            <div class="examples-row" aria-label="Try a fake sample scenario">
+              <span class="examples-label">Fake demo samples:</span>
+              <button type="button" class="btn btn-chip example-btn" data-example="unresponsive">
+                Not breathing
+              </button>
+              <button type="button" class="btn btn-chip example-btn" data-example="snakebite">
+                Snakebite
+              </button>
+              <button type="button" class="btn btn-chip example-btn" data-example="chest_pain">
+                Chest pain
+              </button>
+              <button type="button" class="btn btn-chip example-btn" data-example="medical_stack">
+                Medical history
+              </button>
+              <button type="button" class="btn btn-chip example-btn" data-example="minor">
+                Minor cut
+              </button>
+            </div>
+
+            <form id="intake-form" novalidate>
+              <div class="field-group">
+                <div class="section-head">
+                  <label for="message-input"
+                    >What is happening? (required unless using quick check)</label
+                  >
+                  <div id="voice-controls" class="voice-controls hidden">
+                    <label class="sr-only" for="voice-lang">Dictation language</label>
+                    <select id="voice-lang" aria-label="Dictation language">
+                      <option value="en-IN">English (India)</option>
+                      <option value="hi-IN">Hindi</option>
+                      <option value="mr-IN">Marathi</option>
+                    </select>
+                    <button
+                      type="button"
+                      id="speak-btn"
+                      class="btn btn-secondary btn-sm"
+                      aria-pressed="false"
+                    >
+                      Speak
+                    </button>
+                  </div>
+                </div>
+                <textarea
+                  id="message-input"
+                  name="message"
+                  rows="4"
+                  maxlength="3000"
+                  aria-describedby="message-hint message-count voice-disclosure"
+                  placeholder="Example: Man collapsed near Metro Gate 2, not responding, breathing is shallow..."
+                ></textarea>
+                <div class="field-meta">
+                  <span id="message-hint">Any language, including Hinglish or Devanagari.</span>
+                  <span id="message-count" aria-live="off">0 / 3000</span>
+                </div>
+                <p id="voice-disclosure" class="field-hint">
+                  Voice note: when using Speak, some browsers send dictation audio to their speech
+                  service. Intake Bridge never records or uploads audio.
+                </p>
+              </div>
+
+              <div class="field-group">
+                <label for="notes-input">Medical notes (optional)</label>
+                <textarea
+                  id="notes-input"
+                  name="medicalNotes"
+                  rows="2"
+                  maxlength="4000"
+                  aria-describedby="notes-hint notes-count"
+                  placeholder="Example: Takes blood pressure pills, allergic to penicillin, diabetic..."
+                ></textarea>
+                <div class="field-meta">
+                  <span id="notes-hint">Shown verbatim in the handover brief.</span>
+                  <span id="notes-count" aria-live="off">0 / 4000</span>
+                </div>
+              </div>
+
+              <div class="field-group">
+                <label for="photo-input"
+                  >Scene photos (optional, up to 2 — EXIF &amp; GPS stripped)</label
+                >
+                <input
+                  id="photo-input"
+                  type="file"
+                  accept="image/*"
+                  capture="environment"
+                  multiple
+                />
+                <div id="photo-previews" class="photo-previews" aria-live="polite"></div>
+              </div>
+
+              <div class="field-group">
+                <div class="btn-row">
+                  <button type="button" id="add-location-btn" class="btn btn-secondary btn-sm">
+                    Add my approximate location
+                  </button>
+                </div>
+                <p id="location-helper-status" class="field-hint" aria-live="polite">
+                  Optional: adds browser coordinates and maps link to script/share only (never sent
+                  to server or Gemini).
+                </p>
+              </div>
+
+              <div class="form-actions">
+                <button type="submit" id="submit-btn" class="btn btn-primary">
+                  Create dispatch &amp; safety check
+                </button>
+                <button type="button" id="clear-btn" class="btn btn-secondary">Clear</button>
+              </div>
+            </form>
+
+            <div id="status-region" class="status-region" role="status" aria-live="polite"></div>
           </section>
         </div>
 
-        <section id="share-section" class="card card-rail-teal" aria-labelledby="share-heading">
-          <div class="section-title-row">
-            <svg class="icon" aria-hidden="true"><use href="#icon-clipboard" /></svg>
-            <h3 id="share-heading">Share summary (SMS / WhatsApp)</h3>
-          </div>
-          <div class="field-group">
-            <label class="checkbox-label" for="share-include-notes">
-              <input id="share-include-notes" type="checkbox" />
-              Include medical notes in shared text (photos are never shared)
-            </label>
-          </div>
-          <div class="btn-row">
-            <a
-              id="share-wa-link"
-              class="btn btn-secondary"
-              href="https://wa.me/"
-              target="_blank"
-              rel="noopener noreferrer"
+        <div class="bridge-output-col">
+          <section
+            id="bridge-ready-card"
+            class="card card-rail-verified"
+            aria-labelledby="bridge-ready-heading"
+          >
+            <div class="section-title-row">
+              <svg class="icon" aria-hidden="true"><use href="#icon-check" /></svg>
+              <h2 id="bridge-ready-heading">Verified Action Bridge</h2>
+            </div>
+            <p class="field-hint">
+              Intake Bridge connects messy human input on the left to dispatch-ready, verified
+              actions on the right — and works with no API key using deterministic safety rules.
+            </p>
+            <ol class="plain-list">
+              <li>
+                <span class="key-fact">1. Messy input:</span> panicked text, speech, photos, or
+                unstructured medical notes.
+              </li>
+              <li>
+                <span class="key-fact">2. Deterministic verification gate:</span> red-flag rules,
+                optional Gemini structured extraction, evidence-span check, and escalate-only
+                triage.
+              </li>
+              <li>
+                <span class="key-fact">3. Verified output:</span> dispatcher script, curated
+                NHS/WHO/Red Cross checklist, editable incident form, and handover brief.
+              </li>
+            </ol>
+          </section>
+
+          <section
+            id="pipeline-stepper-box"
+            class="card card-rail-info hidden"
+            aria-label="Check progress"
+          >
+            <ol id="pipeline-stepper-list" class="stepper-list"></ol>
+            <div id="results-skeleton" class="skeleton-card hidden" aria-hidden="true">
+              <div class="skeleton-line"></div>
+              <div class="skeleton-line"></div>
+              <div class="skeleton-line"></div>
+            </div>
+          </section>
+
+          <section id="results-section" class="results hidden" aria-labelledby="results-heading">
+            <nav class="jump-nav" aria-label="Jump to section">
+              <a class="jump-pill" href="#top-call-112">
+                <span class="dot dot-urgent" aria-hidden="true"></span><span>Call</span>
+              </a>
+              <a class="jump-pill" href="#form-section">
+                <span class="dot dot-info" aria-hidden="true"></span><span>Form</span>
+              </a>
+              <a class="jump-pill" href="#checklist-section">
+                <span class="dot dot-verified" aria-hidden="true"></span><span>Checklist</span>
+              </a>
+              <a class="jump-pill" href="#handover-section">
+                <span class="dot dot-teal" aria-hidden="true"></span><span>Handover</span>
+              </a>
+              <a class="jump-pill" href="#followup-section">
+                <span class="dot dot-urgent" aria-hidden="true"></span><span>Missing info</span>
+              </a>
+            </nav>
+
+            <div class="section-head">
+              <h2 id="results-heading" tabindex="-1">Verified Emergency Summary</h2>
+              <span class="badge-tag tag-info" id="elapsed-timer-badge" aria-live="off">
+                Time since you started: <span id="elapsed-timer-value" class="key-fact">0:00</span>
+              </span>
+            </div>
+
+            <div id="triage-banner" class="triage-banner"></div>
+            <div id="triage-meter" class="triage-meter" aria-label="Triage level meter"></div>
+            <div id="contradictions-box" class="alert-box hidden"></div>
+
+            <section
+              id="photo-confirm-box"
+              class="card card-rail-ai hidden"
+              aria-labelledby="photo-confirm-heading"
             >
-              Share via WhatsApp
-            </a>
-            <a id="share-sms-link" class="btn btn-secondary" href="sms:">Share via SMS</a>
-          </div>
-        </section>
+              <div class="section-title-row">
+                <svg class="icon" aria-hidden="true"><use href="#icon-spark" /></svg>
+                <h3 id="photo-confirm-heading">AI-derived photo observations (confirm)</h3>
+              </div>
+              <div id="photo-confirm-list"></div>
+            </section>
 
-        <section class="card card-rail-info" aria-labelledby="why-heading">
-          <div class="section-title-row">
-            <svg class="icon" aria-hidden="true"><use href="#icon-info" /></svg>
-            <h3 id="why-heading">Why this result</h3>
-          </div>
-          <div id="why-panel"></div>
-        </section>
+            <section
+              id="evidence-box-wrapper"
+              class="card card-rail-verified hidden"
+              aria-labelledby="evidence-heading"
+            >
+              <div class="section-title-row">
+                <svg class="icon" aria-hidden="true"><use href="#icon-check" /></svg>
+                <h3 id="evidence-heading">What was understood from your message</h3>
+              </div>
+              <p id="evidence-message-box" class="evidence-box"></p>
+              <div class="evidence-legend">
+                <span class="ev-span ev-location">Location (solid)</span>
+                <span class="ev-span ev-symptoms">Symptoms (dashed)</span>
+                <span class="ev-span ev-people">People (dotted)</span>
+                <span class="ev-span ev-medicines">Notes (double)</span>
+                <span class="ev-span ev-hazards">Hazards (wavy)</span>
+              </div>
+            </section>
 
-        <section id="form-section" class="card card-rail-info" aria-labelledby="form-heading">
-          <div class="section-head">
-            <div class="section-title-row">
-              <svg class="icon" aria-hidden="true"><use href="#icon-info" /></svg>
-              <h3 id="form-heading">Dispatch-ready incident form (editable)</h3>
-            </div>
-            <button type="button" id="recheck-btn" class="btn btn-primary btn-sm">
-              Re-check (local, no AI)
-            </button>
-          </div>
-          <div class="form-grid">
-            <div class="field-group">
-              <label for="edit-incident-type">Incident type</label>
-              <select id="edit-incident-type"></select>
-            </div>
-            <div class="field-group">
-              <label for="edit-location">Location</label>
-              <input id="edit-location" type="text" maxlength="160" />
-            </div>
-            <div class="field-group">
-              <label for="edit-people">People affected</label>
-              <input id="edit-people" type="text" maxlength="40" />
-            </div>
-            <div class="field-group">
-              <label for="edit-conscious">Awake / conscious</label>
-              <select id="edit-conscious">
-                <option value="yes">Yes</option>
-                <option value="no">No</option>
-                <option value="unknown">Not sure / unknown</option>
-              </select>
-            </div>
-            <div class="field-group">
-              <label for="edit-breathing">Breathing normally</label>
-              <select id="edit-breathing">
-                <option value="yes">Yes</option>
-                <option value="no">No</option>
-                <option value="unknown">Not sure / unknown</option>
-              </select>
-            </div>
-            <div class="field-group">
-              <label for="edit-bleeding">Bleeding</label>
-              <select id="edit-bleeding">
-                <option value="yes">Yes</option>
-                <option value="no">No</option>
-                <option value="unknown">Not sure / unknown</option>
-              </select>
-            </div>
-          </div>
-        </section>
+            <section class="card card-rail-urgent" aria-labelledby="reassess-heading">
+              <div class="section-title-row">
+                <svg class="icon" aria-hidden="true"><use href="#icon-alert" /></svg>
+                <h3 id="reassess-heading">Things changed? Reassess immediately</h3>
+              </div>
+              <div class="btn-row">
+                <button
+                  type="button"
+                  class="btn btn-secondary btn-sm reassess-preset-btn"
+                  data-preset="unresponsive"
+                >
+                  Now unresponsive
+                </button>
+                <button
+                  type="button"
+                  class="btn btn-secondary btn-sm reassess-preset-btn"
+                  data-preset="not_breathing"
+                >
+                  Stopped breathing
+                </button>
+                <button
+                  type="button"
+                  class="btn btn-secondary btn-sm reassess-preset-btn"
+                  data-preset="heavy_bleeding"
+                >
+                  Heavy bleeding started
+                </button>
+              </div>
+              <div class="reassess-custom">
+                <label class="sr-only" for="reassess-note-input">Update note</label>
+                <input
+                  id="reassess-note-input"
+                  type="text"
+                  maxlength="300"
+                  placeholder="Other change (e.g., woke up, moved indoors)"
+                />
+                <button type="button" id="reassess-submit-btn" class="btn btn-primary btn-sm">
+                  Update status
+                </button>
+              </div>
+            </section>
 
-        <section
-          id="handover-section"
-          class="card card-rail-teal print-handover"
-          aria-labelledby="handover-heading"
-        >
-          <div class="section-head">
-            <div class="section-title-row">
-              <svg class="icon" aria-hidden="true"><use href="#icon-clipboard" /></svg>
-              <h3 id="handover-heading">One-page paramedic handover brief</h3>
+            <div class="grid-two">
+              <section class="card card-rail-teal" aria-labelledby="script-heading">
+                <div class="section-head">
+                  <div class="section-title-row">
+                    <svg class="icon" aria-hidden="true"><use href="#icon-clipboard" /></svg>
+                    <h3 id="script-heading">Read this to the dispatcher</h3>
+                  </div>
+                  <div class="btn-row">
+                    <button type="button" id="read-aloud-btn" class="btn btn-secondary btn-sm">
+                      Read aloud
+                    </button>
+                    <button type="button" id="copy-script-btn" class="btn btn-secondary btn-sm">
+                      Copy script
+                    </button>
+                  </div>
+                </div>
+                <ul id="dispatcher-script-list" class="provenance-list"></ul>
+              </section>
+
+              <section
+                id="followup-section"
+                class="card card-rail-urgent"
+                aria-labelledby="followup-heading"
+              >
+                <div class="section-title-row">
+                  <svg class="icon" aria-hidden="true"><use href="#icon-alert" /></svg>
+                  <h3 id="followup-heading">Quick follow-up questions</h3>
+                </div>
+                <ul id="followup-list" class="plain-list missing-highlight"></ul>
+                <div id="not-found-box" class="sub-box hidden">
+                  <h4>Not found in your message (excluded)</h4>
+                  <ul id="not-found-list" class="plain-list"></ul>
+                </div>
+              </section>
             </div>
-            <div class="btn-row">
-              <button type="button" id="copy-handover-btn" class="btn btn-secondary btn-sm">
-                Copy handover
-              </button>
-              <button type="button" id="print-handover-btn" class="btn btn-secondary btn-sm">
-                Print handover
-              </button>
+
+            <div class="grid-two">
+              <section
+                id="checklist-section"
+                class="card card-rail-verified"
+                aria-labelledby="checklist-heading"
+              >
+                <div class="section-head">
+                  <div class="section-title-row">
+                    <svg class="icon" aria-hidden="true"><use href="#icon-check" /></svg>
+                    <h3 id="checklist-heading">While you wait — Do</h3>
+                  </div>
+                  <div class="btn-row">
+                    <span id="checklist-progress" class="badge-tag tag-verified">0 of 0 done</span>
+                    <button
+                      type="button"
+                      id="checklist-focus-btn"
+                      class="btn btn-secondary btn-sm"
+                      aria-pressed="false"
+                    >
+                      Focus mode
+                    </button>
+                  </div>
+                </div>
+                <ol id="checklist-items" class="checklist-interactive"></ol>
+                <div id="checklist-focus-nav" class="btn-row hidden">
+                  <button type="button" id="checklist-prev-btn" class="btn btn-secondary btn-sm">
+                    Back step
+                  </button>
+                  <button type="button" id="checklist-next-btn" class="btn btn-primary btn-sm">
+                    Next step
+                  </button>
+                </div>
+
+                <div
+                  id="cpr-helper-box"
+                  class="cpr-box hidden"
+                  aria-labelledby="cpr-helper-heading"
+                >
+                  <div class="section-head">
+                    <h4 id="cpr-helper-heading">Hands-only CPR rhythm helper</h4>
+                    <button
+                      type="button"
+                      id="cpr-start-btn"
+                      class="btn btn-primary btn-sm"
+                      aria-pressed="false"
+                    >
+                      Start rhythm helper
+                    </button>
+                  </div>
+                  <p id="cpr-meta-text" class="field-hint"></p>
+                  <div class="section-head">
+                    <div id="cpr-beat-ring" class="cpr-beat-ring" aria-live="off">0</div>
+                    <div>
+                      <label class="checkbox-label" for="cpr-sound-chk">
+                        <input id="cpr-sound-chk" type="checkbox" /> Sound cue (off by default)
+                      </label>
+                      <label class="checkbox-label" for="cpr-vibrate-chk">
+                        <input id="cpr-vibrate-chk" type="checkbox" /> Vibration cue (where
+                        supported)
+                      </label>
+                    </div>
+                  </div>
+                </div>
+              </section>
+
+              <section
+                id="donot-section"
+                class="card card-rail-urgent"
+                aria-labelledby="donot-heading"
+              >
+                <div class="section-title-row">
+                  <svg class="icon" aria-hidden="true"><use href="#icon-alert" /></svg>
+                  <h3 id="donot-heading">Do NOT do</h3>
+                </div>
+                <ul id="donot-items" class="step-list"></ul>
+              </section>
             </div>
-          </div>
-          <ul id="handover-list" class="provenance-list"></ul>
-        </section>
-      </section>
+
+            <section id="share-section" class="card card-rail-teal" aria-labelledby="share-heading">
+              <div class="section-title-row">
+                <svg class="icon" aria-hidden="true"><use href="#icon-clipboard" /></svg>
+                <h3 id="share-heading">Share summary (SMS / WhatsApp)</h3>
+              </div>
+              <div class="field-group">
+                <label class="checkbox-label" for="share-include-notes">
+                  <input id="share-include-notes" type="checkbox" />
+                  Include medical notes in shared text (photos are never shared)
+                </label>
+              </div>
+              <div class="btn-row">
+                <a
+                  id="share-wa-link"
+                  class="btn btn-secondary"
+                  href="https://wa.me/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  Share via WhatsApp
+                </a>
+                <a id="share-sms-link" class="btn btn-secondary" href="sms:">Share via SMS</a>
+              </div>
+            </section>
+
+            <section class="card card-rail-info" aria-labelledby="why-heading">
+              <div class="section-title-row">
+                <svg class="icon" aria-hidden="true"><use href="#icon-info" /></svg>
+                <h3 id="why-heading">Why this result</h3>
+              </div>
+              <div id="why-panel"></div>
+            </section>
+
+            <section id="form-section" class="card card-rail-info" aria-labelledby="form-heading">
+              <div class="section-head">
+                <div class="section-title-row">
+                  <svg class="icon" aria-hidden="true"><use href="#icon-info" /></svg>
+                  <h3 id="form-heading">Dispatch-ready incident form (editable)</h3>
+                </div>
+                <button type="button" id="recheck-btn" class="btn btn-primary btn-sm">
+                  Re-check (local, no AI)
+                </button>
+              </div>
+              <div class="form-grid">
+                <div class="field-group">
+                  <label for="edit-incident-type">Incident type</label>
+                  <select id="edit-incident-type"></select>
+                </div>
+                <div class="field-group">
+                  <label for="edit-location">Location</label>
+                  <input id="edit-location" type="text" maxlength="160" />
+                </div>
+                <div class="field-group">
+                  <label for="edit-people">People affected</label>
+                  <input id="edit-people" type="text" maxlength="40" />
+                </div>
+                <div class="field-group">
+                  <label for="edit-conscious">Awake / conscious</label>
+                  <select id="edit-conscious">
+                    <option value="yes">Yes</option>
+                    <option value="no">No</option>
+                    <option value="unknown">Not sure / unknown</option>
+                  </select>
+                </div>
+                <div class="field-group">
+                  <label for="edit-breathing">Breathing normally</label>
+                  <select id="edit-breathing">
+                    <option value="yes">Yes</option>
+                    <option value="no">No</option>
+                    <option value="unknown">Not sure / unknown</option>
+                  </select>
+                </div>
+                <div class="field-group">
+                  <label for="edit-bleeding">Bleeding</label>
+                  <select id="edit-bleeding">
+                    <option value="yes">Yes</option>
+                    <option value="no">No</option>
+                    <option value="unknown">Not sure / unknown</option>
+                  </select>
+                </div>
+              </div>
+            </section>
+
+            <section
+              id="handover-section"
+              class="card card-rail-teal print-handover"
+              aria-labelledby="handover-heading"
+            >
+              <div class="section-head">
+                <div class="section-title-row">
+                  <svg class="icon" aria-hidden="true"><use href="#icon-clipboard" /></svg>
+                  <h3 id="handover-heading">One-page paramedic handover brief</h3>
+                </div>
+                <div class="btn-row">
+                  <button type="button" id="copy-handover-btn" class="btn btn-secondary btn-sm">
+                    Copy handover
+                  </button>
+                  <button type="button" id="print-handover-btn" class="btn btn-secondary btn-sm">
+                    Print handover
+                  </button>
+                </div>
+              </div>
+              <ul id="handover-list" class="provenance-list"></ul>
+            </section>
+          </section>
+        </div>
+      </div>
     </main>
 
     <div id="toast-region" class="toast-region hidden" role="status" aria-live="polite"></div>

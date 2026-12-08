@@ -81,6 +81,12 @@
   }
 }
 
+@media (min-width: 1080px) {
+  .bridge-input-col .tile-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
 .incident-tile {
   display: flex;
   flex-direction: column;

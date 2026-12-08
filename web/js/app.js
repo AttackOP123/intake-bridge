@@ -36,6 +36,12 @@ const EXAMPLES = {
     message: "62 year old woman having severe chest pain radiating to left arm for 15 minutes.",
     notes: "Takes atenolol 25mg daily and aspirin.",
   },
+  medical_stack: {
+    message:
+      "Dad dizzy after standing up in hallway, says he forgot morning tablets, holding clinic folder.",
+    notes:
+      "[FAKE SAMPLE] Type 2 diabetes (Metformin 500mg BD), Hypertension (Amlodipine 5mg), Stent 2021 (Clopidogrel + Aspirin), Sulfa allergy.",
+  },
   minor: {
     message: "Small paper cut on finger, awake and talking normally.",
     notes: "",
@@ -112,6 +118,7 @@ function setupExampleButtons(msgEl, notesEl, updateCounters) {
     state.photoModule?.clearImages();
     Object.assign(state, resetSessionContext(state));
     document.getElementById("results-section")?.classList.add("hidden");
+    document.getElementById("bridge-ready-card")?.classList.remove("hidden");
     document.getElementById("pipeline-stepper-box")?.classList.add("hidden");
     document.getElementById("cpr-helper-box")?.classList.add("hidden");
     updateCounters();
