@@ -1,0 +1,49 @@
+{
+  "name": "intake-bridge",
+  "version": "1.0.0",
+  "description": "Emergency intake bridge turning messy bystander text, speech, photos, and notes into verified dispatch forms, scripts, checklists, and paramedic handovers.",
+  "type": "module",
+  "main": "adapters/cloudrun/server.mjs",
+  "license": "MIT",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/AttackOP123/intake-bridge.git"
+  },
+  "bugs": {
+    "url": "https://github.com/AttackOP123/intake-bridge/issues"
+  },
+  "homepage": "https://github.com/AttackOP123/intake-bridge#readme",
+  "keywords": [
+    "emergency-response",
+    "triage",
+    "gemini",
+    "accessibility",
+    "pwa",
+    "offline-first",
+    "cloud-run",
+    "netlify"
+  ],
+  "scripts": {
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test \"test/**/*.test.js\"",
+    "test:coverage": "node scripts/check-coverage.mjs",
+    "eval": "node scripts/eval.mjs",
+    "bench": "node scripts/bench.mjs",
+    "build": "node scripts/build.mjs",
+    "check:links": "node scripts/check-links.mjs",
+    "check": "npm run lint && npm run format:check && npm run typecheck && npm run test:coverage && npm run eval && npm run bench && npm run build"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.39.2",
+    "@types/node": "^26.6.11",
+    "eslint": "^9.39.2",
+    "prettier": "^3.8.1",
+    "typescript": "^5.9.3"
+  }
+}
