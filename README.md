@@ -20,7 +20,6 @@
 - [Environment Variables & API](#environment-variables--api)
 - [Verified Results](#verified-results)
 - [Threat Model, Limitations & Roadmap](#threat-model-limitations--roadmap)
-- [Deploy (Netlify & Cloud Run)](#deploy-netlify--cloud-run)
 
 ## 60-Second Quick Start
 
@@ -119,20 +118,3 @@ Deep dive: [docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md), [docs/CODEMAP.md](./d
 - **Threat model**: Prompt injection (`<UNTRUSTED_*>` delimiters + monotonic floor), hallucination (evidence-span filter), XSS (`textContent`-only + strict CSP), spoofed uploads (EXIF-strip + magic bytes), zero stored PII ([SECURITY.md](./SECURITY.md), [PRIVACY.md](./PRIVACY.md)).
 - **Honest limitations**: All `data/guidance.json` entries carry `needs_review: true` and `hi`/`mr` translations carry `translation_status: "needs_native_review"` pending clinical & native-speaker sign-off ([docs/model-card.md](./docs/model-card.md)); rate limiting and caching are per-instance in memory.
 - **Roadmap**: Clinical sign-off on guidance translations, optional Redis/KV rate-limit store, and regional emergency number presets.
-
-## Deploy (Netlify & Cloud Run)
-
-**Netlify (Primary)**:
-
-1. Connect repository `https://github.com/AttackOP123/intake-bridge` in Netlify (build command `npm run build`, publish `dist`, functions `adapters/netlify`, configured in [netlify.toml](./netlify.toml)).
-2. Add `GEMINI_API_KEY` (and optional `GEMINI_MODEL`) in Netlify Site Environment Variables.
-
-**Google Cloud Run**:
-
-```bash
-gcloud run deploy intake-bridge \
-  --source . \
-  --region asia-south1 \
-  --allow-unauthenticated \
-  --set-env-vars GEMINI_MODEL=gemini-2.5-flash,GEMINI_API_KEY=YOUR_KEY
-```
