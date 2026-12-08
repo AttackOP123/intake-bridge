@@ -9,6 +9,7 @@ All notable changes to Intake Bridge are documented in this file.
 - **Strict Override & Quick Mode Key Allowlisting (`src/app/check-request.js`, `docs/openapi.yaml`)**: Restricted `confirmedOverrides` and `quickMode` to explicitly allowlisted own keys (`400 VALIDATION_ERROR` on unknown fields, `__proto__`, `constructor`, or `prototype`).
 - **Desktop Intent-to-Action Bridge & Fake Medical History Preset (`web/index.html`, `web/js/app.js`)**: Added DOM-ordered two-column desktop layout (`>= 1080px`) and `[FAKE SAMPLE]` medical history preset routed through the real pipeline.
 - **Security & ReDoS Verification (`SECURITY.md`, `test/domain/rules.test.js`)**: Verified 4,000-char near-match ReDoS linearity (`< 25 ms`), full git history secret scan (`0` secrets), and `npm audit --audit-level=high` (`0` vulnerabilities).
+- **Efficiency, Accessibility & Scorecard (`docs/performance.md`, `docs/accessibility.md`, `docs/scorecard.md`)**: Optimized `evidence-spans.js` single-pass lowercasing (`0.136 ms -> 0.046 ms`), verified Chrome `axe-core` (`0` violations across 7 states/languages) & Google Lighthouse (`94 / 100 / 100`), switched desktop two-column breakpoint to `67.5rem`, streamlined `.github/workflows/ci.yml` (`npm run check` + `docker-health`), and documented final fresh-clone verification in `docs/scorecard.md`.
 
 ## [1.2.1] - 2026-12-08
 
