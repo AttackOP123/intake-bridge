@@ -1,0 +1,816 @@
+[
+  {
+    "id": "unresponsive_not_breathing",
+    "title": "Unresponsive or Not Breathing",
+    "incident_types": ["not_breathing", "unresponsive"],
+    "triggers": ["not breathing", "unresponsive", "unconscious", "collapsed"],
+    "steps": [
+      "Check if the scene is safe before approaching the person.",
+      "Call emergency services (112) immediately and put the phone on speaker.",
+      "Check gently for a response by tapping shoulders and speaking loudly.",
+      "If not breathing normally, start hands-only chest compressions in the center of the chest if trained or guided by the dispatcher."
+    ],
+    "do_not": [
+      "Do not leave an unresponsive person alone.",
+      "Do not give food, water, or any medicine by mouth.",
+      "Do not delay calling emergency services."
+    ],
+    "source": {
+      "name": "NHS & International Red Cross First Aid Guidelines",
+      "url": "https://www.nhs.uk/conditions/first-aid/cpr/",
+      "last_reviewed": "2026-01-15"
+    },
+    "needs_review": true,
+    "translations": {
+      "hi": {
+        "steps": [
+          "पास जाने से पहले देखें कि आसपास का स्थान सुरक्षित है या नहीं।",
+          "तुरंत 112 पर कॉल करें और फोन को स्पीकर पर रखें।",
+          "कंधे थपथपाकर और जोर से बोलकर प्रतिक्रिया जांचें।",
+          "यदि सामान्य सांस नहीं चल रही है, तो डिस्पैचर के निर्देशानुसार छाती के बीच में दबाकर सीपीआर शुरू करें।"
+        ],
+        "do_not": [
+          "बेहोश व्यक्ति को अकेला न छोड़ें।",
+          "मुंह से पानी, खाना या कोई दवा न दें।",
+          "आपातकालीन कॉल करने में देरी न करें।"
+        ],
+        "translation_status": "needs_native_review"
+      },
+      "mr": {
+        "steps": [
+          "जवळ जाण्यापूर्वी आजूबाजूचा परिसर सुरक्षित आहे का ते तपासा.",
+          "त्वरित 112 वर कॉल करा आणि फोन स्पीकरवर ठेवा.",
+          "खांद्यावर हलकेच थाप मारून आणि मोठ्याने बोलून प्रतिसाद तपासा.",
+          "सामान्य श्वास सुरू नसल्यास डिस्पॅचरच्या सूचनेनुसार छातीच्या मध्यभागी दाब देऊन सीपीआर सुरू करा."
+        ],
+        "do_not": [
+          "बेशुद्ध व्यक्तीला एकटे सोडू नका.",
+          "तोंडावाटे पाणी, अन्न किंवा कोणतेही औषध देऊ नका.",
+          "आपत्कालीन कॉल करण्यास उशीर करू नका."
+        ],
+        "translation_status": "needs_native_review"
+      }
+    }
+  },
+  {
+    "id": "severe_bleeding",
+    "title": "Severe Bleeding",
+    "incident_types": ["severe_bleeding"],
+    "triggers": ["heavy bleeding", "severe bleeding", "gushing blood"],
+    "steps": [
+      "Call emergency services (112) immediately.",
+      "Apply firm, steady direct pressure over the wound using a clean cloth or sterile dressing.",
+      "Keep the person lying down and still to prevent shock.",
+      "If blood soaks through, place another clean cloth on top without removing the first."
+    ],
+    "do_not": [
+      "Do not remove an embedded object from a wound; apply pressure around it.",
+      "Do not lift the first cloth off once placed on a heavily bleeding wound.",
+      "Do not apply dirty materials, soil, or household powders to the wound."
+    ],
+    "source": {
+      "name": "St John Ambulance & Red Cross",
+      "url": "https://www.sja.org.uk/get-advice/first-aid-advice/bleeding/severe-bleeding/",
+      "last_reviewed": "2026-01-15"
+    },
+    "needs_review": true,
+    "translations": {
+      "hi": {
+        "steps": [
+          "तुरंत आपातकालीन सेवा (112) को कॉल करें।",
+          "साफ कपड़े या पट्टी से घाव पर लगातार सीधा दबाव डालें।",
+          "व्यक्ति को शांत लिटाकर रखें।",
+          "यदि कपड़ा खून से भीग जाए तो पहले कपड़े को हटाए बिना ऊपर से दूसरा साफ कपड़ा रखें।"
+        ],
+        "do_not": [
+          "घाव में फंसी किसी वस्तु को बाहर न निकालें; उसके आसपास दबाव डालें।",
+          "पहले रखे कपड़े को न हटाएं।",
+          "घाव पर मिट्टी या घरेलू पाउडर न लगाएं।"
+        ],
+        "translation_status": "needs_native_review"
+      },
+      "mr": {
+        "steps": [
+          "त्वरित आपत्कालीन सेवा (112) वर कॉल करा.",
+          "स्वच्छ कापड किंवा मलमपट्टीने जखमेवर थेट व स्थिर दाब द्या.",
+          "व्यक्तीला शांतपणे झोपवून ठेवा.",
+          "कापड रक्ताने भिजल्यास पहिले कापड न काढता त्यावर दुसरे स्वच्छ कापड ठेवा."
+        ],
+        "do_not": [
+          "जखमेत अडकलेली वस्तू बाहेर काढू नका; तिच्या बाजूने दाब द्या.",
+          "पहिले ठेवलेले कापड काढू नका.",
+          "जखमेवर माती किंवा घरगुती पावडर लावू नका."
+        ],
+        "translation_status": "needs_native_review"
+      }
+    }
+  },
+  {
+    "id": "choking",
+    "title": "Choking",
+    "incident_types": ["choking"],
+    "triggers": ["choking", "cannot breathe", "stuck in throat"],
+    "steps": [
+      "Ask if they can speak or cough; if they can cough forcefully, encourage them to keep coughing.",
+      "If they cannot breathe, speak, or cough, call 112 immediately.",
+      "Follow emergency dispatcher instructions for age-appropriate back blows or chest/abdominal thrusts."
+    ],
+    "do_not": [
+      "Do not slap the back of someone who is coughing forcefully and clearing their airway.",
+      "Do not reach blindly into the throat with fingers if you cannot see the object.",
+      "Do not give water to push an obstruction down."
+    ],
+    "source": {
+      "name": "NHS & Red Cross First Aid",
+      "url": "https://www.nhs.uk/common-health-questions/accidents-first-aid-and-treatments/what-should-i-do-if-someone-is-choking/",
+      "last_reviewed": "2026-01-15"
+    },
+    "needs_review": true,
+    "translations": {
+      "hi": {
+        "steps": [
+          "पूछें कि क्या वे बोल या खांस सकते हैं; यदि जोर से खांस रहे हैं तो खांसने दें।",
+          "यदि सांस नहीं आ रही या बोल नहीं पा रहे हैं तो तुरंत 112 पर कॉल करें।",
+          "उम्र के अनुसार बैक ब्लो या थ्रस्ट के लिए डिस्पैचर के निर्देशों का पालन करें।"
+        ],
+        "do_not": [
+          "जब व्यक्ति जोर से खांस रहा हो तो पीठ पर न मारें।",
+          "बिना देखे गले में उंगली न डालें।",
+          "फंसी चीज नीचे करने के लिए पानी न पिलाएं।"
+        ],
+        "translation_status": "needs_native_review"
+      },
+      "mr": {
+        "steps": [
+          "ते बोलू किंवा खोकू शकतात का ते विचारा; जोरदार खोकत असल्यास खोकत राहण्यास सांगा.",
+          "श्वास घेता येत नसल्यास किंवा बोलता येत नसल्यास त्वरित 112 वर कॉल करा.",
+          "वयानुसार पाठीवर थाप किंवा दाब देण्यासाठी डिस्पॅचरच्या सूचनांचे पालन करा."
+        ],
+        "do_not": [
+          "व्यक्ती जोरदार खोकत असताना पाठीवर मारू नका.",
+          "वस्तू दिसत नसताना तोंडात बोट घालू नका.",
+          "अडकलेली वस्तू खाली जाण्यासाठी पाणी पिण्यास देऊ नका."
+        ],
+        "translation_status": "needs_native_review"
+      }
+    }
+  },
+  {
+    "id": "burns",
+    "title": "Burns and Scalds",
+    "incident_types": ["burns"],
+    "triggers": ["burn", "burns", "scalded", "flame burn"],
+    "steps": [
+      "Stop the burning process safely and move away from heat or flames.",
+      "Cool the burn under cool or lukewarm running water for up to 20 minutes.",
+      "Gently remove rings, watches, or tight clothing near the area unless stuck to the skin.",
+      "Loosely cover the cooled burn with clean cling film or a non-fluffy clean cloth."
+    ],
+    "do_not": [
+      "Do not apply butter, oil, toothpaste, turmeric, ice, or ointments to a burn.",
+      "Do not pop blisters or peel off clothing stuck to burned skin."
+    ],
+    "source": {
+      "name": "NHS & WHO Burn Care",
+      "url": "https://www.nhs.uk/conditions/burns-and-scalds/treatment/",
+      "last_reviewed": "2026-01-15"
+    },
+    "needs_review": true,
+    "translations": {
+      "hi": {
+        "steps": [
+          "सुरक्षित रूप से आग या गर्मी के स्रोत से दूर हटें।",
+          "जले हुए हिस्से पर 20 मिनट तक ठंडा या सामान्य बहता पानी डालें।",
+          "यदि त्वचा से न चिपका हो तो पास के गहने या तंग कपड़े हटा दें।",
+          "साफ क्लिंग फिल्म या बिना रेशे वाले साफ कपड़े से हल्के से ढकें।"
+        ],
+        "do_not": ["जले पर मक्खन, तेल, टूथपेस्ट, हल्दी या बर्फ न लगाएं।", "छाले न फोड़ें और चिपके कपड़े को न खींचें।"],
+        "translation_status": "needs_native_review"
+      },
+      "mr": {
+        "steps": [
+          "उष्णता किंवा आगीपासून सुरक्षितपणे दूर जा.",
+          "भाजलेल्या भागावर 20 मिनिटांपर्यंत थंड किंवा कोमट वाहते पाणी सोडा.",
+          "त्वचेला चिकटलेले नसल्यास जवळचे दागिने किंवा घट्ट कपडे हळुवार काढा.",
+          "स्वच्छ क्लिंग फिल्म किंवा स्वच्छ कापडाने हलकेच झाका."
+        ],
+        "do_not": [
+          "भाजलेल्या भागावर लोणी, तेल, टूथपेस्ट, हळद किंवा बर्फ लावू नका.",
+          "फोड फोडू नका आणि चिकटलेले कपडे ओढू नका."
+        ],
+        "translation_status": "needs_native_review"
+      }
+    }
+  },
+  {
+    "id": "snakebite",
+    "title": "Snakebite",
+    "incident_types": ["snakebite"],
+    "triggers": ["snakebite", "snake bite", "bitten by a snake"],
+    "steps": [
+      "Move the person away from the snake safely; do not try to catch or kill the snake.",
+      "Keep the person completely calm and still, as movement spreads venom faster.",
+      "Immobilize the bitten limb with a gentle splint and keep it at or below heart level.",
+      "Call 112 or take the person immediately to the nearest hospital with antivenom."
+    ],
+    "do_not": [
+      "Do not cut the wound, suck out venom, or apply a tight tourniquet.",
+      "Do not apply ice, herbal pastes, electric shock, or wash vigorously.",
+      "Do not let the person walk or run if transport is available."
+    ],
+    "source": {
+      "name": "WHO & Ministry of Health and Family Welfare (MoHFW) India",
+      "url": "https://www.who.int/news-room/fact-sheets/detail/snakebite-envenoming",
+      "last_reviewed": "2026-01-15"
+    },
+    "needs_review": true,
+    "translations": {
+      "hi": {
+        "steps": [
+          "व्यक्ति को सुरक्षित रूप से सांप से दूर ले जाएं; सांप को पकड़ने की कोशिश न करें।",
+          "व्यक्ति को शांत और स्थिर रखें क्योंकि हिलने से जहर तेजी से फैलता है।",
+          "काटे गए अंग को हल्के सहारे से स्थिर करें और दिल के स्तर से नीचे या बराबर रखें।",
+          "तुरंत 112 पर कॉल करें या नजदीकी अस्पताल ले जाएं।"
+        ],
+        "do_not": [
+          "घाव को काटें नहीं, मुंह से जहर न चूसें और कसकर पट्टी या टूर्निकेट न बांधें।",
+          "बर्फ, जड़ी-बूटी का लेप या बिजली का झटका न दें।",
+          "व्यक्ति को पैदल चलने या दौड़ने न दें।"
+        ],
+        "translation_status": "needs_native_review"
+      },
+      "mr": {
+        "steps": [
+          "व्यक्तीला सापापासून सुरक्षित दूर न्या; साप पकडण्याचा प्रयत्न करू नका.",
+          "व्यक्तीला शांत आणि स्थिर ठेवा कारण हालचालीने विष वेगाने पसरते.",
+          "दंश झालेल्या भागाला हलका आधार देऊन स्थिर ठेवा.",
+          "त्वरित 112 वर कॉल करा किंवा जवळच्या रुग्णालयात घेऊन जा."
+        ],
+        "do_not": [
+          "जखमेवर काप देऊ नका, विष तोंडाने ओढू नका किंवा घट्ट आवळपट्टी बांधू नका.",
+          "बर्फ किंवा घरगुती लेप लावू नका.",
+          "व्यक्तीला चालू किंवा पळू देऊ नका."
+        ],
+        "translation_status": "needs_native_review"
+      }
+    }
+  },
+  {
+    "id": "drowning",
+    "title": "Drowning or Water Rescue",
+    "incident_types": ["drowning"],
+    "triggers": ["drowning", "drowned", "underwater"],
+    "steps": [
+      "Do not enter deep or fast water unless trained and equipped; reach or throw a flotation aid from safety.",
+      "Call 112 immediately once a person is pulled from water.",
+      "Check breathing; if unresponsive and not breathing, follow dispatcher guidance immediately."
+    ],
+    "do_not": [
+      "Do not try to squeeze or press water out of the stomach.",
+      "Do not risk becoming a second drowning victim by jumping into unsafe water."
+    ],
+    "source": {
+      "name": "WHO & International Red Cross",
+      "url": "https://www.who.int/news-room/fact-sheets/detail/drowning",
+      "last_reviewed": "2026-01-15"
+    },
+    "needs_review": true,
+    "translations": {
+      "hi": {
+        "steps": [
+          "प्रशिक्षण और सुरक्षा के बिना गहरे या तेज पानी में न उतरें; किनारे से रस्सी या तैरने वाली वस्तु दें।",
+          "व्यक्ति को बाहर निकालते ही तुरंत 112 पर कॉल करें।",
+          "सांस जांचें; यदि सांस नहीं चल रही हो तो तुरंत डिस्पैचर के निर्देशों का पालन करें।"
+        ],
+        "do_not": ["पेट दबाकर पानी निकालने की कोशिश न करें।", "असुरक्षित पानी में कूदकर खुद को खतरे में न डालें।"],
+        "translation_status": "needs_native_review"
+      },
+      "mr": {
+        "steps": [
+          "प्रशिक्षणाशिवाय खोल किंवा वेगवान पाण्यात उतरू नका; काठावरून दोरी किंवा तरंगणारी वस्तू द्या.",
+          "बाहेर काढल्यावर त्वरित 112 वर कॉल करा.",
+          "श्वास तपासा; श्वास नसल्यास डिस्पॅचरच्या सूचनांचे त्वरित पालन करा."
+        ],
+        "do_not": [
+          "पोट दाबून पाणी बाहेर काढण्याचा प्रयत्न करू नका.",
+          "असुरक्षित पाण्यात उडी मारून स्वतःचा जीव धोक्यात घालू नका."
+        ],
+        "translation_status": "needs_native_review"
+      }
+    }
+  },
+  {
+    "id": "seizure",
+    "title": "Seizure or Convulsions",
+    "incident_types": ["seizure"],
+    "triggers": ["seizure", "convulsion", "fits"],
+    "steps": [
+      "Stay calm and note the time the seizure started.",
+      "Clear hard or sharp objects away from the person and place something soft under their head.",
+      "Call 112 if the seizure lasts more than 5 minutes, repeats, or the person is injured or does not wake up.",
+      "Once shaking stops, gently roll them onto their side to keep the airway clear."
+    ],
+    "do_not": [
+      "Do not put anything in the person's mouth, including spoons, cloth, or fingers.",
+      "Do not hold the person down or try to stop the shaking movements.",
+      "Do not give water or food until fully awake."
+    ],
+    "source": {
+      "name": "NHS & St John Ambulance",
+      "url": "https://www.nhs.uk/conditions/what-to-do-if-someone-has-a-seizure-fit/",
+      "last_reviewed": "2026-01-15"
+    },
+    "needs_review": true,
+    "translations": {
+      "hi": {
+        "steps": [
+          "शांत रहें और दौरा शुरू होने का समय नोट करें।",
+          "आसपास से सख्त या नुकीली चीजें हटाएं और सिर के नीचे मुलायम कपड़ा रखें।",
+          "यदि दौरा 5 मिनट से अधिक चले या व्यक्ति न जागे तो 112 पर कॉल करें।",
+          "झटके रुकने के बाद सांस का रास्ता खुला रखने के लिए उन्हें करवट पर लिटाएं।"
+        ],
+        "do_not": [
+          "मुंह में चम्मच, कपड़ा या उंगली बिल्कुल न डालें।",
+          "व्यक्ति को कसकर पकड़कर झटके रोकने की कोशिश न करें।",
+          "पूरी तरह होश आने से पहले पानी या खाना न दें।"
+        ],
+        "translation_status": "needs_native_review"
+      },
+      "mr": {
+        "steps": [
+          "शांत राहा आणि झटका सुरू झाल्याची वेळ नोंदवा.",
+          "जवळच्या कठीण किंवा टोकदार वस्तू बाजूला करा आणि डोक्याखाली मऊ कापड ठेवा.",
+          "झटका 5 मिनिटांपेक्षा जास्त चालल्यास किंवा व्यक्ती न उठल्यास 112 वर कॉल करा.",
+          "आकडी थांबल्यावर श्वासमार्ग मोकळा ठेवण्यासाठी त्यांना कुशीवर झोपवा."
+        ],
+        "do_not": [
+          "तोंडात चमचा, कापड किंवा बोट घालू नका.",
+          "व्यक्तीला धरून झटके थांबवण्याचा प्रयत्न करू नका.",
+          "पूर्ण शुद्धीवर येईपर्यंत पाणी किंवा अन्न देऊ नका."
+        ],
+        "translation_status": "needs_native_review"
+      }
+    }
+  },
+  {
+    "id": "stroke",
+    "title": "Suspected Stroke",
+    "incident_types": ["stroke"],
+    "triggers": ["face drooping", "slurred speech", "one arm weak", "stroke"],
+    "steps": [
+      "Call 112 immediately and tell them you suspect a stroke.",
+      "Note the exact time symptoms started or when the person was last seen well.",
+      "Keep the person comfortable and supported while waiting for the ambulance."
+    ],
+    "do_not": [
+      "Do not give food, water, or any medicine.",
+      "Do not let the person drive themselves or wait to see if symptoms pass."
+    ],
+    "source": {
+      "name": "NHS & WHO Stroke Awareness",
+      "url": "https://www.nhs.uk/conditions/stroke/symptoms/",
+      "last_reviewed": "2026-01-15"
+    },
+    "needs_review": true,
+    "translations": {
+      "hi": {
+        "steps": [
+          "तुरंत 112 पर कॉल करें और संभावित स्ट्रोक के बारे में बताएं।",
+          "लक्षण शुरू होने का सही समय नोट करें।",
+          "एम्बुलेंस आने तक व्यक्ति को आरामदायक स्थिति में सहारा देकर रखें।"
+        ],
+        "do_not": ["खाना, पानी या कोई दवा न दें।", "लक्षण अपने आप ठीक होने का इंतजार न करें।"],
+        "translation_status": "needs_native_review"
+      },
+      "mr": {
+        "steps": [
+          "त्वरित 112 वर कॉल करा आणि स्ट्रोकचा संशय असल्याचे सांगा.",
+          "लक्षणे सुरू झाल्याची अचूक वेळ नोंदवा.",
+          "रुग्णवाहिका येईपर्यंत व्यक्तीला आरामदायक स्थितीत आधार देऊन ठेवा."
+        ],
+        "do_not": ["अन्न, पाणी किंवा कोणतेही औषध देऊ नका.", "लक्षणे आपोआप कमी होण्याची वाट पाहू नका."],
+        "translation_status": "needs_native_review"
+      }
+    }
+  },
+  {
+    "id": "chest_pain",
+    "title": "Chest Pain",
+    "incident_types": ["chest_pain"],
+    "triggers": ["chest pain", "chest tightness", "heart attack"],
+    "steps": [
+      "Call 112 immediately and stay on the line with the dispatcher.",
+      "Help the person sit down comfortably, resting against a wall or chair with knees slightly bent.",
+      "Loosen any tight clothing around the neck and chest and keep them calm."
+    ],
+    "do_not": [
+      "Do not give any medicine unless the emergency dispatcher or a clinician explicitly instructs you.",
+      "Do not let the person walk around, climb stairs, or drive to the hospital."
+    ],
+    "source": {
+      "name": "NHS & Red Cross First Aid",
+      "url": "https://www.nhs.uk/conditions/heart-attack/",
+      "last_reviewed": "2026-01-15"
+    },
+    "needs_review": true,
+    "translations": {
+      "hi": {
+        "steps": [
+          "तुरंत 112 पर कॉल करें और डिस्पैचर से जुड़े रहें।",
+          "व्यक्ति को दीवार या कुर्सी के सहारे आराम से बैठाएं।",
+          "गले और छाती के पास के तंग कपड़े ढीले करें और उन्हें शांत रखें।"
+        ],
+        "do_not": [
+          "जब तक डिस्पैचर या डॉक्टर न कहें, कोई दवा न दें।",
+          "व्यक्ति को चलने, सीढ़ियां चढ़ने या खुद गाड़ी चलाने न दें।"
+        ],
+        "translation_status": "needs_native_review"
+      },
+      "mr": {
+        "steps": [
+          "त्वरित 112 वर कॉल करा आणि डिस्पॅचरशी बोलत राहा.",
+          "व्यक्तीला भिंतीच्या किंवा खुर्चीच्या आधाराने आरामात बसवा.",
+          "गळ्याजवळील आणि छातीजवळील घट्ट कपडे सैल करा आणि शांत ठेवा."
+        ],
+        "do_not": [
+          "डिस्पॅचर किंवा डॉक्टरांनी सांगितल्याशिवाय कोणतेही औषध देऊ नका.",
+          "व्यक्तीला चालू, जिने चढू किंवा वाहन चालवू देऊ नका."
+        ],
+        "translation_status": "needs_native_review"
+      }
+    }
+  },
+  {
+    "id": "heatstroke",
+    "title": "Heatstroke",
+    "incident_types": ["heatstroke"],
+    "triggers": ["heatstroke", "sunstroke", "heat exhaustion"],
+    "steps": [
+      "Move the person immediately to a cool, shaded, or air-conditioned area.",
+      "Cool them rapidly by wetting skin with cool water, fanning, or placing cool damp cloths on neck, armpits, and groin.",
+      "Call 112 if the person is confused, vomiting, or unresponsive."
+    ],
+    "do_not": [
+      "Do not force fluids if the person is confused, drowsy, or vomiting.",
+      "Do not leave them in direct sunlight or a closed vehicle."
+    ],
+    "source": {
+      "name": "NDMA & MoHFW India Heatwave Guidelines",
+      "url": "https://ndma.gov.in/Natural-Hazards/Heat-Wave",
+      "last_reviewed": "2026-01-15"
+    },
+    "needs_review": true,
+    "translations": {
+      "hi": {
+        "steps": [
+          "व्यक्ति को तुरंत छाया या ठंडी जगह पर ले जाएं।",
+          "ठंडे पानी से त्वचा गीली करें, हवा करें और गर्दन व बगल में गीला कपड़ा रखें।",
+          "यदि व्यक्ति भ्रमित, उल्टी या बेहोश हो तो तुरंत 112 पर कॉल करें।"
+        ],
+        "do_not": [
+          "यदि व्यक्ति बेहोश या उल्टी कर रहा हो तो जबरदस्ती पानी न पिलाएं।",
+          "धूप या बंद वाहन में न छोड़ें।"
+        ],
+        "translation_status": "needs_native_review"
+      },
+      "mr": {
+        "steps": [
+          "व्यक्तीला त्वरित सावलीत किंवा थंड ठिकाणी न्या.",
+          "थंड पाण्याने अंग पुसा, वारा घाला आणि मान व काखेत ओले कापड ठेवा.",
+          "व्यक्ती गोंधळलेली, उलट्या करणारी किंवा बेशुद्ध असल्यास त्वरित 112 वर कॉल करा."
+        ],
+        "do_not": [
+          "गोंधळलेल्या किंवा उलट्या करणाऱ्या व्यक्तीला जबरदस्तीने पाणी पाजू नका.",
+          "थेट उन्हात किंवा बंद वाहनात ठेवू नका."
+        ],
+        "translation_status": "needs_native_review"
+      }
+    }
+  },
+  {
+    "id": "poisoning",
+    "title": "Suspected Poisoning",
+    "incident_types": ["poisoning"],
+    "triggers": ["poison", "pesticide", "swallowed chemical", "overdose"],
+    "steps": [
+      "Call 112 or your local poison control center immediately.",
+      "Keep the container, label, or substance name ready to tell the dispatcher or hospital.",
+      "If the person is unconscious, monitor breathing and follow dispatcher instructions."
+    ],
+    "do_not": [
+      "Do not induce vomiting unless explicitly told to do so by poison control or a clinician.",
+      "Do not give milk, salt water, or home remedies to neutralize chemicals."
+    ],
+    "source": {
+      "name": "WHO & NHS Poisoning First Aid",
+      "url": "https://www.nhs.uk/conditions/poisoning/treatment/",
+      "last_reviewed": "2026-01-15"
+    },
+    "needs_review": true,
+    "translations": {
+      "hi": {
+        "steps": [
+          "तुरंत 112 या नजदीकी पॉइजन कंट्रोल सेंटर पर कॉल करें।",
+          "डिस्पैचर या डॉक्टर को बताने के लिए डिब्बा या लेबल सुरक्षित रखें।",
+          "यदि व्यक्ति बेहोश है तो सांस पर नजर रखें और डिस्पैचर के निर्देश मानें।"
+        ],
+        "do_not": ["जब तक डॉक्टर न कहें, उल्टी कराने की कोशिश न करें।", "नमक पानी, दूध या घरेलू नुस्खे न दें।"],
+        "translation_status": "needs_native_review"
+      },
+      "mr": {
+        "steps": [
+          "त्वरित 112 किंवा विष नियंत्रण केंद्राला कॉल करा.",
+          "डिस्पॅचर किंवा डॉक्टरांना सांगण्यासाठी बाटली किंवा लेबल जवळ ठेवा.",
+          "व्यक्ती बेशुद्ध असल्यास श्वासावर लक्ष ठेवा आणि डिस्पॅचरच्या सूचना पाळा."
+        ],
+        "do_not": [
+          "डॉक्टरांच्या सल्ल्याशिवाय उलटी करायला लावू नका.",
+          "मिठाचे पाणी, दूध किंवा घरगुती उपाय देऊ नका."
+        ],
+        "translation_status": "needs_native_review"
+      }
+    }
+  },
+  {
+    "id": "road_accident",
+    "title": "Road Traffic Crash",
+    "incident_types": ["road_accident"],
+    "triggers": ["road accident", "car crash", "bike crash", "vehicle collision"],
+    "steps": [
+      "Ensure traffic safety first: switch on hazard lights and stay visible out of moving lanes.",
+      "Call 112 and give the exact road name, direction, and number of injured people.",
+      "Keep the injured person still and reassure them while checking breathing and bleeding."
+    ],
+    "do_not": [
+      "Do not move an injured person or remove a helmet unless there is immediate danger such as fire or traffic.",
+      "Do not crowd around the patient."
+    ],
+    "source": {
+      "name": "Red Cross & MoHFW India Trauma First Aid",
+      "url": "https://www.redcross.org.uk/first-aid/learn-first-aid/road-traffic-accidents",
+      "last_reviewed": "2026-01-15"
+    },
+    "needs_review": true,
+    "translations": {
+      "hi": {
+        "steps": [
+          "पहले ट्रैफिक सुरक्षा सुनिश्चित करें: हैजर्ड लाइट जलाएं और चलते वाहनों से दूर रहें।",
+          "112 पर कॉल करें और सड़क का सही नाम, दिशा और घायलों की संख्या बताएं।",
+          "घायल व्यक्ति को स्थिर रखें और सांस व खून बहने की जांच करें।"
+        ],
+        "do_not": [
+          "जब तक आग या ट्रैफिक का तुरंत खतरा न हो, घायल को न हिलाएं और हेलमेट न उतारें।",
+          "घायल के आसपास भीड़ न लगाएं।"
+        ],
+        "translation_status": "needs_native_review"
+      },
+      "mr": {
+        "steps": [
+          "प्रथम वाहतुकीची सुरक्षितता तपासा: हॅझर्ड लाईट सुरू करा आणि वाहनांपासून दूर राहा.",
+          "112 वर कॉल करा आणि रस्त्याचे अचूक नाव, दिशा आणि जखमींची संख्या सांगा.",
+          "जखमी व्यक्तीला स्थिर ठेवा आणि श्वास व रक्तस्त्राव तपासा."
+        ],
+        "do_not": [
+          "आग किंवा वाहतुकीचा तात्काळ धोका नसल्यास जखमीला हलवू नका किंवा हेल्मेट काढू नका.",
+          "रुग्णाभोवती गर्दी करू नका."
+        ],
+        "translation_status": "needs_native_review"
+      }
+    }
+  },
+  {
+    "id": "fire_hazard",
+    "title": "Fire, Smoke, or Gas Hazard",
+    "incident_types": ["fire"],
+    "triggers": ["fire", "smoke", "gas leak", "burning building"],
+    "steps": [
+      "Evacuate everyone immediately to open fresh air and call 112 (Fire & Emergency).",
+      "Stay low below smoke while exiting and feel doors before opening them.",
+      "If clothing catches fire: stop, drop to the ground, and roll while covering the face."
+    ],
+    "do_not": [
+      "Do not use elevators or re-enter a burning or smoke-filled building.",
+      "Do not switch electrical lights or flames on if a gas leak is suspected."
+    ],
+    "source": {
+      "name": "NDMA India & Red Cross Fire Safety",
+      "url": "https://ndma.gov.in/Man-Made-Hazards/Fire",
+      "last_reviewed": "2026-01-15"
+    },
+    "needs_review": true,
+    "translations": {
+      "hi": {
+        "steps": [
+          "सभी को तुरंत खुली हवा में बाहर निकालें और 112 पर कॉल करें।",
+          "धुएं से बचने के लिए नीचे झुककर निकलें।",
+          "यदि कपड़ों में आग लगे तो रुकें, जमीन पर लेटें और चेहरा ढककर लुढ़कें।"
+        ],
+        "do_not": [
+          "लिफ्ट का उपयोग न करें और जलती इमारत में वापस न जाएं।",
+          "गैस रिसाव होने पर बिजली का स्विच या माचिस न जलाएं।"
+        ],
+        "translation_status": "needs_native_review"
+      },
+      "mr": {
+        "steps": [
+          "सर्वजण तात्काळ मोकळ्या हवेत बाहेर पडा आणि 112 वर कॉल करा.",
+          "धुरापासून वाचण्यासाठी खाली वाकून बाहेर पडा.",
+          "कपड्यांना आग लागल्यास थांबा, जमिनीवर पडा आणि चेहरा झाकून लोळण घ्या."
+        ],
+        "do_not": [
+          "लिफ्ट वापरू नका आणि जळत्या इमारतीत पुन्हा जाऊ नका.",
+          "गॅस गळती असल्यास विजेचे बटन सुरू करू नका."
+        ],
+        "translation_status": "needs_native_review"
+      }
+    }
+  },
+  {
+    "id": "electric_shock",
+    "title": "Electric Shock",
+    "incident_types": ["electric_shock"],
+    "triggers": ["electric shock", "electrocuted", "live wire"],
+    "steps": [
+      "Do not touch the person until the power source is switched off or disconnected safely.",
+      "Call 112 immediately, especially for high-voltage lines or if the person collapsed.",
+      "Once completely safe from electricity, check responsiveness and breathing."
+    ],
+    "do_not": [
+      "Do not touch a person who may still be in contact with a live electrical source.",
+      "Do not use wet objects or metal to move wires."
+    ],
+    "source": {
+      "name": "NHS & St John Ambulance",
+      "url": "https://www.sja.org.uk/get-advice/first-aid-advice/effects-of-heat-and-cold/electric-shock/",
+      "last_reviewed": "2026-01-15"
+    },
+    "needs_review": true,
+    "translations": {
+      "hi": {
+        "steps": [
+          "जब तक बिजली का स्रोत बंद न हो, व्यक्ति को न छुएं।",
+          "तुरंत 112 पर कॉल करें।",
+          "बिजली से पूरी तरह सुरक्षित होने के बाद ही सांस और होश जांचें।"
+        ],
+        "do_not": [
+          "करंट से जुड़े व्यक्ति को सीधे न छुएं।",
+          "तार हटाने के लिए गीली या धातु की चीज का उपयोग न करें।"
+        ],
+        "translation_status": "needs_native_review"
+      },
+      "mr": {
+        "steps": [
+          "वीज पुरवठा बंद होईपर्यंत व्यक्तीला स्पर्श करू नका.",
+          "त्वरित 112 वर कॉल करा.",
+          "विजेचा धोका पूर्ण टळल्यावरच श्वास आणि शुद्ध तपासा."
+        ],
+        "do_not": [
+          "विजेच्या संपर्कात असलेल्या व्यक्तीला हात लावू नका.",
+          "तार बाजूला करण्यासाठी ओल्या किंवा धातूच्या वस्तू वापरू नका."
+        ],
+        "translation_status": "needs_native_review"
+      }
+    }
+  },
+  {
+    "id": "fracture",
+    "title": "Suspected Fracture",
+    "incident_types": ["fracture"],
+    "triggers": ["fracture", "broken bone", "deformed limb"],
+    "steps": [
+      "Keep the injured limb completely still and support it in the position found.",
+      "Pad around the injury gently with soft clothing or towels.",
+      "Call 112 or arrange medical transport if the limb is deformed, numb, or involves the hip, neck, or back."
+    ],
+    "do_not": [
+      "Do not try to straighten or push a deformed bone back into place.",
+      "Do not move the person if neck or spine injury is suspected."
+    ],
+    "source": {
+      "name": "St John Ambulance & Red Cross",
+      "url": "https://www.sja.org.uk/get-advice/first-aid-advice/bones-and-muscle-injuries/broken-bones-and-fractures/",
+      "last_reviewed": "2026-01-15"
+    },
+    "needs_review": true,
+    "translations": {
+      "hi": {
+        "steps": [
+          "चोटिल अंग को बिल्कुल स्थिर रखें और उसी स्थिति में सहारा दें।",
+          "मुलायम कपड़े से आसपास हल्का सहारा लगाएं।",
+          "अंग मुड़ा हो या गर्दन-कमर में चोट हो तो 112 पर कॉल करें।"
+        ],
+        "do_not": [
+          "मुड़ी हुई हड्डी को सीधा करने की कोशिश न करें।",
+          "रीढ़ या गर्दन की चोट के संदेह में व्यक्ति को न हिलाएं।"
+        ],
+        "translation_status": "needs_native_review"
+      },
+      "mr": {
+        "steps": [
+          "दुखापत झालेला अवयव स्थिर ठेवा आणि आहे त्या स्थितीत आधार द्या.",
+          "मऊ कापडाने आजूबाजूला आधार द्या.",
+          "अवयव वाकडा असल्यास किंवा मान-पाठीला दुखापत असल्यास 112 वर कॉल करा."
+        ],
+        "do_not": [
+          "वाकलेले हाड सरळ करण्याचा प्रयत्न करू नका.",
+          "मान किंवा मणक्याच्या दुखापतीचा संशय असल्यास व्यक्तीला हलवू नका."
+        ],
+        "translation_status": "needs_native_review"
+      }
+    }
+  },
+  {
+    "id": "floodwater",
+    "title": "Floodwater Rescue Safety",
+    "incident_types": ["floodwater"],
+    "triggers": ["flood", "floodwater", "trapped in water"],
+    "steps": [
+      "Move to the highest safe indoor level or roof access with visibility and call 112.",
+      "Turn off main electricity and gas supply only if safe and dry to do so.",
+      "Keep emergency whistle, flashlight, and drinking water ready for rescuers."
+    ],
+    "do_not": [
+      "Do not walk, swim, or drive through moving floodwater.",
+      "Do not touch downed power lines or flooded electrical panels."
+    ],
+    "source": {
+      "name": "NDMA India Flood Guidelines",
+      "url": "https://ndma.gov.in/Natural-Hazards/Floods",
+      "last_reviewed": "2026-01-15"
+    },
+    "needs_review": true,
+    "translations": {
+      "hi": {
+        "steps": [
+          "सबसे ऊंची सुरक्षित जगह पर जाएं और 112 पर कॉल करें।",
+          "यदि सूखा और सुरक्षित हो तभी मुख्य बिजली और गैस बंद करें।",
+          "बचाव दल के लिए टॉर्च और पीने का पानी पास रखें।"
+        ],
+        "do_not": [
+          "बहते बाढ़ के पानी में न चलें, न तैरें और न वाहन चलाएं।",
+          "गिरे बिजली के तारों या पानी में डूबे स्विच बोर्ड को न छुएं।"
+        ],
+        "translation_status": "needs_native_review"
+      },
+      "mr": {
+        "steps": [
+          "सर्वात उंच सुरक्षित ठिकाणी जा आणि 112 वर कॉल करा.",
+          "कोरडे आणि सुरक्षित असल्यासच मुख्य वीज व गॅस बंद करा.",
+          "बचाव पथकासाठी टॉर्च आणि पिण्याचे पाणी जवळ ठेवा."
+        ],
+        "do_not": [
+          "वाहत्या पुराच्या पाण्यात चालू, पोहू किंवा वाहन चालवू नका.",
+          "पडलेल्या विजेच्या तारांना किंवा पाण्यातील विद्युत पॅनलला स्पर्श करू नका."
+        ],
+        "translation_status": "needs_native_review"
+      }
+    }
+  },
+  {
+    "id": "minor_injury_and_general",
+    "title": "Minor Injury & General Caution",
+    "incident_types": ["minor_injury", "other"],
+    "triggers": ["paper cut", "small cut", "minor scratch", "other"],
+    "steps": [
+      "Check the scene for hazards and monitor the person's breathing and alertness.",
+      "For a small clean cut, wash gently with clean running water and cover with a clean plaster or gauze.",
+      "Seek medical care or call 112 immediately if bleeding does not stop or new symptoms appear."
+    ],
+    "do_not": [
+      "Do not ignore worsening pain, dizziness, confusion, or difficulty breathing.",
+      "Do not apply unsterile home substances to open skin."
+    ],
+    "source": {
+      "name": "NHS & International Red Cross",
+      "url": "https://www.nhs.uk/conditions/cuts-and-grazes/",
+      "last_reviewed": "2026-01-15"
+    },
+    "needs_review": true,
+    "translations": {
+      "hi": {
+        "steps": [
+          "आसपास के खतरे जांचें और व्यक्ति की सांस व होश पर नजर रखें।",
+          "छोटे घाव को साफ बहते पानी से धोकर साफ पट्टी से ढकें।",
+          "यदि खून न रुके या नए लक्षण दिखें तो तुरंत 112 पर कॉल करें।"
+        ],
+        "do_not": [
+          "बढ़ते दर्द, चक्कर या सांस की तकलीफ को अनदेखा न करें।",
+          "खुले घाव पर अस्वच्छ घरेलू चीजें न लगाएं।"
+        ],
+        "translation_status": "needs_native_review"
+      },
+      "mr": {
+        "steps": [
+          "आजूबाजूचे धोके तपासा आणि व्यक्तीचा श्वास व शुद्ध यावर लक्ष ठेवा.",
+          "लहान जखम स्वच्छ वाहत्या पाण्याने धुऊन स्वच्छ पट्टीने झाका.",
+          "रक्तस्त्राव न थांबल्यास किंवा नवीन लक्षणे दिसल्यास त्वरित 112 वर कॉल करा."
+        ],
+        "do_not": [
+          "वाढणारी वेदना, चक्कर किंवा श्वास घेण्यास त्रास दुर्लक्षित करू नका.",
+          "उघड्या जखमेवर अस्वच्छ घरगुती पदार्थ लावू नका."
+        ],
+        "translation_status": "needs_native_review"
+      }
+    }
+  }
+]

@@ -1,0 +1,44 @@
+{
+  "en": {
+    "disclaimer": "This tool does not contact emergency services and is not medical advice.",
+    "callBanner": "Call 112 (or your local emergency number)",
+    "intakeHeading": "Tell us what happened",
+    "submitButton": "Create dispatch & safety check",
+    "quickCheckButton": "Start quick check",
+    "resultsHeading": "Verified Emergency Summary",
+    "scriptHeading": "Read this to the dispatcher",
+    "checklistHeading": "While you wait — Do",
+    "doNotHeading": "Do NOT do",
+    "handoverHeading": "One-page paramedic handover brief",
+    "whyHeading": "Why this result",
+    "shareHeading": "Share summary (SMS / WhatsApp)"
+  },
+  "hi": {
+    "disclaimer": "यह टूल आपातकालीन सेवाओं से संपर्क नहीं करता और चिकित्सा सलाह नहीं है।",
+    "callBanner": "112 (या अपने स्थानीय आपातकालीन नंबर) पर कॉल करें",
+    "intakeHeading": "बताएं कि क्या हुआ है",
+    "submitButton": "डिस्पैच और सुरक्षा जांच बनाएं",
+    "quickCheckButton": "त्वरित जांच शुरू करें",
+    "resultsHeading": "सत्यापित आपातकालीन सारांश",
+    "scriptHeading": "डिस्पैचर को यह पढ़कर बताएं",
+    "checklistHeading": "मदद आने तक — यह करें",
+    "doNotHeading": "यह न करें",
+    "handoverHeading": "पैरामेडिक हैंडओवर सारांश",
+    "whyHeading": "यह परिणाम क्यों आया",
+    "shareHeading": "सारांश साझा करें (SMS / WhatsApp)"
+  },
+  "mr": {
+    "disclaimer": "हे साधन आपत्कालीन सेवांशी संपर्क साधत नाही आणि वैद्यकीय सल्ला नाही.",
+    "callBanner": "112 (किंवा तुमच्या स्थानिक आपत्कालीन क्रमांकावर) कॉल करा",
+    "intakeHeading": "काय घडले ते सांगा",
+    "submitButton": "डिस्पॅच आणि सुरक्षा तपासणी तयार करा",
+    "quickCheckButton": "त्वरित तपासणी सुरू करा",
+    "resultsHeading": "पडताळलेला आपत्कालीन सारांश",
+    "scriptHeading": "डिस्पॅचरला हे वाचून सांगा",
+    "checklistHeading": "मदत येईपर्यंत — हे करा",
+    "doNotHeading": "हे करू नका",
+    "handoverHeading": "पॅरामेडिक हँडओव्हर सारांश",
+    "whyHeading": "हा निष्कर्ष का आला",
+    "shareHeading": "सारांश शेअर करा (SMS / WhatsApp)"
+  }
+}
