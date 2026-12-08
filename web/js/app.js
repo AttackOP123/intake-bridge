@@ -74,11 +74,34 @@ const state = {
   themePref: normalizeThemePreference(window.localStorage.getItem("intake_bridge_theme")),
 };
 
-const announceStatus = (/** @type {string} */ msg) => {
+/**
+ * Update polite live region with plain info or amber warning icon + text.
+ * @param {string} msg
+ * @param {"info" | "warning"} [tone]
+ */
+const announceStatus = (msg, tone = "info") => {
   const el = document.getElementById("status-region");
-  if (el) {
-    el.textContent = msg;
+  if (!el) {
+    return;
   }
+  while (el.firstChild) {
+    el.removeChild(el.firstChild);
+  }
+  el.classList.toggle("status-warning", tone === "warning" && Boolean(msg));
+  if (!msg) {
+    return;
+  }
+  if (tone === "warning") {
+    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    svg.setAttribute("class", "icon");
+    svg.setAttribute("aria-hidden", "true");
+    const use = document.createElementNS("http://www.w3.org/2000/svg", "use");
+    use.setAttribute("href", "#icon-alert");
+    svg.append(use);
+    el.append(svg, document.createTextNode(msg));
+    return;
+  }
+  el.textContent = msg;
 };
 
 const stepper = createPipelineStepper(announceStatus);
@@ -313,7 +336,7 @@ async function submitCheck(quickMode, incidentHint) {
   const inputs = readInputs();
   const message = inputs.message || (incidentHint ? `${incidentHint}.` : "");
   if (!message.trim() && !quickMode) {
-    announceStatus("Please describe what is happening or use Guided quick check.");
+    announceStatus("Please describe what is happening or use Guided quick check.", "warning");
     document.getElementById("message-input")?.focus();
     return;
   }

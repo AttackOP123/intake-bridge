@@ -19,7 +19,6 @@ const FONT_WEIGHT_RE = /font-weight\s*:\s*([0-9]+|bold|bolder)\s*;/gi;
 const CRITICAL_SELECTOR_ALLOWLIST = [
   /\.call-banner\b/,
   /\.triage-critical\b/,
-  /\.meter-seg-critical\b/,
   /\.sticky-call\b/,
   /\.pulse-critical\b/,
 ];
@@ -42,7 +41,22 @@ const BOLD_SELECTOR_ALLOWLIST = [
  * @returns {string}
  */
 function stripCssComments(cssText) {
-  return cssText.replace(/\/\*[\s\S]*?\*\//g, "");
+  let out = "";
+  let pos = 0;
+  while (pos < cssText.length) {
+    const start = cssText.indexOf("/*", pos);
+    if (start === -1) {
+      out += cssText.slice(pos);
+      break;
+    }
+    out += cssText.slice(pos, start);
+    const end = cssText.indexOf("*/", start + 2);
+    if (end === -1) {
+      break;
+    }
+    pos = end + 2;
+  }
+  return out;
 }
 
 /**
@@ -109,7 +123,10 @@ export function lintHtmlText(file, htmlText) {
   if (INLINE_STYLE_HTML_RE.test(htmlText) || /<style\b/i.test(htmlText)) {
     errors.push(`${file}: inline style attribute or <style> tag is forbidden`);
   }
-  const withoutThemeMeta = htmlText.replace(/<meta\s+name="theme-color"[^>]*>/gi, "");
+  const withoutThemeMeta = htmlText
+    .split(/\r?\n/)
+    .filter((line) => !line.toLowerCase().includes('name="theme-color"'))
+    .join("\n");
   if (COLOR_LITERAL_RE.test(withoutThemeMeta)) {
     COLOR_LITERAL_RE.lastIndex = 0;
     errors.push(`${file}: hard-coded color literal outside tokens.css`);

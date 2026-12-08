@@ -6,6 +6,39 @@
 
 import { segmentEvidenceMessage } from "../domain/evidence-spans.js";
 
+const SYNC_FIELD_IDS = ["edit-incident-type", "edit-location", "edit-people", "notes-input"];
+let fieldSyncBound = false;
+
+/**
+ * Highlight spans in #evidence-message-box matching the focused form field id.
+ * @param {string | null} fieldId
+ */
+function setActiveFieldSpans(fieldId) {
+  const box = document.getElementById("evidence-message-box");
+  if (!box) {
+    return;
+  }
+  box.querySelectorAll(".ev-span").forEach((span) => {
+    const active = Boolean(fieldId) && span.getAttribute("data-field-id") === fieldId;
+    span.classList.toggle("ev-span-active", active);
+  });
+}
+
+/**
+ * Bind focus/blur listeners once so selecting a form field highlights its source span.
+ */
+function bindFieldHighlightSync() {
+  if (fieldSyncBound) {
+    return;
+  }
+  fieldSyncBound = true;
+  for (const fieldId of SYNC_FIELD_IDS) {
+    const el = document.getElementById(fieldId);
+    el?.addEventListener("focus", () => setActiveFieldSpans(fieldId));
+    el?.addEventListener("blur", () => setActiveFieldSpans(null));
+  }
+}
+
 /**
  * Render segmented evidence spans into #evidence-message-box.
  * @param {string} message
@@ -13,6 +46,7 @@ import { segmentEvidenceMessage } from "../domain/evidence-spans.js";
  * @param {string[]} [matchedKeywords]
  */
 export function renderEvidenceHighlights(message, form, matchedKeywords = []) {
+  bindFieldHighlightSync();
   const container = document.getElementById("evidence-box-wrapper");
   const box = document.getElementById("evidence-message-box");
   if (!container || !box) {
@@ -40,8 +74,7 @@ export function renderEvidenceHighlights(message, form, matchedKeywords = []) {
     btn.setAttribute("data-field-id", seg.fieldId);
     btn.setAttribute("aria-label", `${seg.label}: ${seg.text}. Activate to edit field.`);
     btn.addEventListener("click", () => {
-      const target = document.getElementById(seg.fieldId ?? "");
-      target?.focus();
+      document.getElementById(seg.fieldId ?? "")?.focus();
     });
     box.append(btn);
   }

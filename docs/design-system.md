@@ -16,7 +16,7 @@ Every semantic hue is paired with an inline SVG icon and an explicit text label�
 
 ## Red & Bold Policy
 
-- **Red + Bold (`font-weight >= 700` + `--critical`)** is restricted strictly to `.call-banner`, `.sticky-call`, `.triage-critical`, and `.meter-seg-critical`. At most two red elements appear in any view.
+- **Red + Bold (`font-weight >= 700` + `--critical`)** is restricted strictly to `.call-banner`, `.sticky-call`, and `.triage-critical`. At most two red elements appear in any view.
 - **Bold (`> 600`)** is limited to headings (`600–700`), short labels/key facts, and action buttons—never full paragraphs or stacked bold+uppercase.
 - Enforced automatically via `npm run lint:design`.
 

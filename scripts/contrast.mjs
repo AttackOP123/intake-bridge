@@ -71,8 +71,8 @@ function extractHexTokens(blockBody) {
  * @returns {{ light: Record<string, string>, dark: Record<string, string> }}
  */
 export function parseTokenBlocks(cssText) {
-  const lightMatch = /:root\s*\{([\s\S]*?)\}/i.exec(cssText);
-  const darkMatch = /:root\[data-theme="dark"\]\s*\{([\s\S]*?)\}/i.exec(cssText);
+  const lightMatch = /:root\s*\{([^}]*)\}/i.exec(cssText);
+  const darkMatch = /:root\[data-theme="dark"\]\s*\{([^}]*)\}/i.exec(cssText);
   if (!lightMatch || !darkMatch) {
     throw new Error('Could not locate :root and :root[data-theme="dark"] blocks in tokens.css');
   }
