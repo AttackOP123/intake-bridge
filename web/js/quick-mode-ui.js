@@ -261,7 +261,7 @@ function renderQuickStepById(stepIndex, onPick, announce) {
  * @param {(returnFocus: boolean) => void} closePanel
  */
 function bindQuickModeNavKeys(panel, getStep, stepBack, closePanel) {
-  panel.addEventListener("keydown", (ev) => {
+  document.addEventListener("keydown", (ev) => {
     if (ev.key === "Escape" && !panel.classList.contains("hidden")) {
       ev.preventDefault();
       closePanel(true);

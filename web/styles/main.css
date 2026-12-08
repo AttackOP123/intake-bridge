@@ -342,7 +342,8 @@ label {
 
 textarea,
 input,
-select {
+select,
+select.btn {
   width: 100%;
   min-height: 44px;
   padding: var(--space-2) var(--space-3);

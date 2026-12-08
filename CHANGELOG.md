@@ -2,6 +2,14 @@
 
 All notable changes to Intake Bridge are documented in this file.
 
+## [1.2.0] - 2026-12-08
+
+### Added & Fixed (Dark-First Theme, Mobile-First Layout, Bug Hunt & Store Refactor)
+
+- **Dark-First Lifted Blue Theme System**: Set dark mode (`#1F2D45` / `#293B59` / `#33476A`) as the first-visit default with blocking [web/js/theme-init.js](./web/js/theme-init.js) (`try/catch` guarded, dynamic `theme-color`, `color-scheme`), `Dark → Light → Auto` header cycling with explicit `aria-label`, `52 / 52` passing contrast pairs in [scripts/contrast.mjs](./scripts/contrast.mjs), strict 2-red-element HTML/CSS check in [scripts/lint-design.mjs](./scripts/lint-design.mjs), and [ADR 005](./docs/adr/005-dark-first-lifted-blue-theme.md).
+- **Mobile-First Responsive & Touch Polish**: Added `viewport-fit=cover`, `100dvh`, `env(safe-area-inset-*)`, `>= 16px` form inputs (`select.btn` included), `>= 44x44px` tap targets (`0` under `44px`), `overflow-wrap: anywhere` unbroken-string wrapping across 18 portrait/landscape sizes + `200%` zoom, `visualViewport` sticky-bar hiding when keyboard opens, inline SVG bridge emblem, and calm empty/toast states.
+- **Bug Hunt & Domain Store**: Extracted [src/domain/app-store.js](./src/domain/app-store.js), added `AbortController` race cancellation, double-submit guard, metadata-only global error fallback preserving input & Call 112, Quick Mode `Escape`/`popstate` navigation, full timer/voice/TTS/photo cleanup on Clear & `pagehide`, prompt-gated SW reload (no `controllerchange` auto-reload), and regression tests in [test/web/store-and-bugs.test.js](./test/web/store-and-bugs.test.js) and [docs/bug-log.md](./docs/bug-log.md).
+
 ## [1.1.0] - 2026-12-08
 
 ### Added & Improved (UI & UX Upgrade)

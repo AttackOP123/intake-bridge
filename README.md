@@ -41,9 +41,9 @@ To enable Gemini multimodal extraction, set `GEMINI_API_KEY` in your environment
 | :-------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Code Quality**      | Zero runtime dependencies ([package.json](./package.json)); Ports & Adapters ([docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md)); strict JSDoc types ([tsconfig.json](./tsconfig.json), [src/domain/types.js](./src/domain/types.js)); ESLint `max-depth: 3` & `max-lines-per-function: 50` ([eslint.config.js](./eslint.config.js), [CONTRIBUTING.md](./CONTRIBUTING.md))                         |
 | **Security**          | Prompt-injection delimiters & monotonic floor ([src/infra/gemini-client.js](./src/infra/gemini-client.js), [src/domain/verifier.js](./src/domain/verifier.js)); strict CSP & headers ([netlify.toml](./netlify.toml)); magic-byte check ([src/infra/image-magic.js](./src/infra/image-magic.js)); `textContent`-only DOM ([web/js/render.js](./web/js/render.js)); [SECURITY.md](./SECURITY.md) |
-| **Efficiency**        | `46.7 KB` gzipped JS across `dist/` (`4.9 KB` unique gzipped CSS); `< 2 ms` rules pipeline ([scripts/bench.mjs](./scripts/bench.mjs)); 1 Gemini call max + SHA-256 cache ([src/infra/cache.js](./src/infra/cache.js)); client EXIF-stripping resize ([web/js/photos.js](./web/js/photos.js)); [docs/performance.md](./docs/performance.md)                                                      |
-| **Testing**           | 89 `node:test` tests, 97.5% combined coverage on `src/domain` + `src/app` ([scripts/check-coverage.mjs](./scripts/check-coverage.mjs)), design-lint & 46-pair contrast gate, monotonicity property test, OpenAPI contract test, 0 under-triage ([docs/evaluation.md](./docs/evaluation.md))                                                                                                     |
-| **Accessibility**     | WCAG 2.2 AA (`0` axe-core violations across Light, Dark, and Emergency themes; Lighthouse `100`), cream Light & lifted-slate Dark tokens, `forced-colors` & `Reduce motion`, visual Quick Mode tiles, keyboard-only & colour-blindness verified ([docs/accessibility.md](./docs/accessibility.md), [docs/design-system.md](./docs/design-system.md))                                            |
+| **Efficiency**        | `51.4 KB` gzipped JS across `dist/` (`5.4 KB` total gzipped CSS); `0.57–1.60 ms` rules pipeline ([scripts/bench.mjs](./scripts/bench.mjs)); 1 Gemini call max + SHA-256 cache ([src/infra/cache.js](./src/infra/cache.js)); client EXIF-stripping resize ([web/js/photos.js](./web/js/photos.js)); [docs/performance.md](./docs/performance.md)                                                 |
+| **Testing**           | 97 `node:test` tests, 97.6% combined coverage on `src/domain` + `src/app` ([scripts/check-coverage.mjs](./scripts/check-coverage.mjs)), design-lint & 52-pair contrast gate, regression tests ([docs/bug-log.md](./docs/bug-log.md)), OpenAPI contract test, 0 under-triage ([docs/evaluation.md](./docs/evaluation.md))                                                                        |
+| **Accessibility**     | WCAG 2.2 AA (`0` axe-core violations across Dark, Light, and Emergency themes; Lighthouse `100`), dark-first lifted blue & cream Light tokens, zero-flash `theme-init.js`, `0` targets `< 44px`, `18`-viewport mobile verified ([docs/accessibility.md](./docs/accessibility.md), [docs/design-system.md](./docs/design-system.md))                                                             |
 | **Problem Statement** | Turns unstructured text, speech, photos, and medical notes into verified dispatch forms, scripts, checklists, and handovers on Netlify & Cloud Run ([REQUIREMENTS.md](./REQUIREMENTS.md))                                                                                                                                                                                                       |
 
 ## Problem Statement Alignment
@@ -88,9 +88,9 @@ Deep dive: [docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md), [docs/CODEMAP.md](./d
 
 ## Screenshots
 
-|         Light Mode Intake & Quick Tiles (`84.7 KB`)          |                 Light Emergency Summary (`106.7 KB`)                  |                Dark Emergency Summary (`98.8 KB`)                |               Guided Quick Mode (`82.4 KB`)                |
-| :----------------------------------------------------------: | :-------------------------------------------------------------------: | :--------------------------------------------------------------: | :--------------------------------------------------------: |
-| ![Light mode intake](./docs/screenshots/01-light-intake.jpg) | ![Light verified results](./docs/screenshots/02-verified-results.jpg) | ![Dark verified results](./docs/screenshots/03-dark-results.jpg) | ![Guided quick mode](./docs/screenshots/04-quick-mode.jpg) |
+|             Dark-First Intake (`70.4 KB`)             |                Dark Emergency Summary (`78.9 KB`)                |                  Light Cream Summary (`79.6 KB`)                   |             Mobile 375px View (`33.7 KB`)             |
+| :---------------------------------------------------: | :--------------------------------------------------------------: | :----------------------------------------------------------------: | :---------------------------------------------------: |
+| ![Dark intake](./docs/screenshots/01-dark-intake.jpg) | ![Dark verified results](./docs/screenshots/02-dark-results.jpg) | ![Light verified results](./docs/screenshots/03-light-results.jpg) | ![Mobile 375px](./docs/screenshots/04-mobile-375.jpg) |
 
 ## Environment Variables & API
 
@@ -108,10 +108,10 @@ Deep dive: [docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md), [docs/CODEMAP.md](./d
 
 ## Verified Results
 
-- **Tests & Coverage**: `89 / 89` passing (`node:test`), **97.6%** line coverage on `src/domain`, **96.8%** on `src/app` (**97.5%** combined, threshold `>= 85%`).
+- **Tests & Coverage**: `97 / 97` passing (`node:test`), **97.8%** line coverage on `src/domain`, **96.8%** on `src/app` (**97.6%** combined, threshold `>= 85%`).
 - **Safety Eval (`npm run eval`)**: **100.0%** exact-match across 12 golden + 6 adversarial cases, **0** under-triage ([docs/evaluation.md](./docs/evaluation.md)).
-- **Speed, Contrast & Size**: **< 2 ms** avg max-input rules benchmark (`< 50 ms`), **46.7 KB** gzipped JS across `dist/` (`< 60 KB`), **4.9 KB** unique gzipped CSS (`< 15 KB`), **46 / 46** WCAG contrast pairs passing, **0** design-lint violations.
-- **Chrome Lighthouse & axe-core**: Performance **95**, Accessibility **100**, Best Practices **100**, **0** WCAG 2.2 AA violations across Light, Dark, and Emergency themes.
+- **Speed, Contrast & Size**: **< 2 ms** avg max-input rules benchmark (`< 50 ms`), **51.4 KB** gzipped JS across `dist/` (`< 60 KB`), **5.4 KB** gzipped CSS (`< 15 KB`), **52 / 52** WCAG contrast pairs passing, **0** design-lint violations.
+- **Chrome Lighthouse & axe-core**: Performance **95**, Accessibility **100**, Best Practices **100**, **0** WCAG 2.2 AA violations across Dark, Light, and Emergency themes; **0** horizontal overflow across `18` viewports.
 
 ## Threat Model, Limitations & Roadmap
 

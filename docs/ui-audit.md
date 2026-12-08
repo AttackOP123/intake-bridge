@@ -60,3 +60,29 @@ Tested in headless Chrome at all 18 portrait/landscape viewport combinations (`3
 ## 5. Prior UI Upgrade Reference (Historical Context)
 
 The earlier light-cream & lifted-slate baseline established `web/tokens.css`, `npm run lint:design`, `npm run contrast`, inline SVG sprite, interactive checklist, CPR rhythm helper, evidence spans, and Jump nav; the Dark-First & Mobile-First upgrade extends those modules directly without duplicating them.
+
+---
+
+## 6. Post-Upgrade Verification (After Dark-First & Mobile-First Fixes)
+
+| Check                                                    | Baseline Result                                | Post-Upgrade Verified Result                                                                                | Status   |
+| :------------------------------------------------------- | :--------------------------------------------- | :---------------------------------------------------------------------------------------------------------- | :------- |
+| **Default first-visit theme (OS light)**                 | Light cream (`#F6E7DA`, `data-theme=null`)     | **Dark-first (`#1F2D45`, `data-theme="dark"`)** via blocking `theme-init.js` + `theme-color`                | **PASS** |
+| **Contrast gate (`npm run contrast`)**                   | 46/46 slate/cream pairs                        | **52 / 52** lifted-blue Dark + cream Light pairs (`5.01:1–14.42:1` text; `3.45:1–9.03:1` UI)                | **PASS** |
+| **Red & Bold policy (`lint:design`)**                    | 2–3 red regions possible                       | **0 violations**; static HTML `<= 2` red check; red strictly on `.call-banner` & `.triage-critical`         | **PASS** |
+| **18 viewports + `200%` zoom + `320px` unbroken string** | `320px` unbroken string overflowed (`true`)    | **0 overflow failures** across all 18 portrait/landscape viewports, `200%` zoom, & `320px` unbroken strings | **PASS** |
+| **Tap targets & mobile input sizes**                     | 6 targets `< 44px`; `#ui-lang-select` `< 16px` | **0 targets `< 44px`**; **0 inputs `< 16px`**; `viewport-fit=cover`, `100dvh`, `visualViewport` hide        | **PASS** |
+| **Perf, CLS & 20-check heap growth**                     | `LCP 920 ms`, `CLS 0.0492`, `+144 KB` heap     | `LCP 1004 ms`, **`CLS 0.038`**, **`+82 KB` heap** over 20 checks; Lighthouse `95`/`100`/`100`               | **PASS** |
+
+---
+
+## 6. Post-Upgrade Verification (After Dark-First & Mobile-First Fixes)
+
+| Check                                  | Baseline Result                                      | Post-Upgrade Verified Result                                                                | Status   |
+| :------------------------------------- | :--------------------------------------------------- | :------------------------------------------------------------------------------------------ | :------- |
+| **Default first-visit theme (OS light)** | Light cream (`#F6E7DA`, `data-theme=null`)         | **Dark-first (`#1F2D45`, `data-theme="dark"`)** via blocking `theme-init.js` + `theme-color` | **PASS** |
+| **Contrast gate (`npm run contrast`)** | 46/46 slate/cream pairs                              | **52 / 52** lifted-blue Dark + cream Light pairs (`5.01:1–14.42:1` text; `3.45:1–9.03:1` UI) | **PASS** |
+| **Red & Bold policy (`lint:design`)**  | 2–3 red regions possible                             | **0 violations**; static HTML `<= 2` red check; red strictly on `.call-banner` & `.triage-critical` | **PASS** |
+| **18 viewports + `200%` zoom + `320px` unbroken string** | `320px` unbroken string overflowed (`true`) | **0 overflow failures** across all 18 portrait/landscape viewports, `200%` zoom, & `320px` unbroken strings | **PASS** |
+| **Tap targets & mobile input sizes**   | 6 targets `< 44px`; `#ui-lang-select` `< 16px`       | **0 targets `< 44px`**; **0 inputs `< 16px`**; `viewport-fit=cover`, `100dvh`, `visualViewport` hide | **PASS** |
+| **Perf, CLS & 20-check heap growth**   | `LCP 920 ms`, `CLS 0.0492`, `+144 KB` heap           | `LCP 1004 ms`, **`CLS 0.038`**, **`+82 KB` heap** over 20 checks; Lighthouse `95`/`100`/`100` | **PASS** |

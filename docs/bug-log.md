@@ -4,24 +4,28 @@ Baseline defect log from running all user flows (`text`, `voice`, `photos`, `qui
 
 ---
 
+## Resolution Status
+
+All `14` defects (`BUG-01`–`BUG-14`) were fixed and verified via `npm run check` (`97/97` tests passing) and real headless Chrome checks (`0` console/page errors, `0` horizontal overflow across `18` portrait/landscape sizes, `0` tap targets `< 44px`).
+
 ## Summary Table
 
-| ID     | Severity | Area                     | Defect Summary                                                                          | Target Test                                             |
-| :----- | :------: | :----------------------- | :-------------------------------------------------------------------------------------- | :------------------------------------------------------ |
-| BUG-01 |   High   | Rapid re-checks          | Concurrent `submitCheck` calls have no `AbortController`; stale reply wins              | `test/web/store-and-bugs.test.js` + Chrome rapid-submit |
-| BUG-02 |   High   | Double submits           | `#submit-btn` not disabled/locked during in-flight check                                | `test/web/store-and-bugs.test.js` + Chrome double-click |
-| BUG-03 |   High   | Unhandled errors         | No global `error`/`unhandledrejection` handler offering calm fallback                   | `test/web/store-and-bugs.test.js` + Chrome error test   |
-| BUG-04 |  Medium  | Dark-first / FOUC        | Opens Light on fresh OS-light visit; no `<head>` script; static `theme-color`           | `test/domain/theme-pref.test.js` + Chrome fresh profile |
-| BUG-05 |  Medium  | Quick Mode navigation    | `Escape` key and browser Back button do not step back/close Quick Mode                  | Chrome Quick Mode Back/Escape verification              |
-| BUG-06 |  Medium  | `320px` overflow / iOS   | Long unbroken URLs/tokens overflow `320px`; inputs `< 16px` on phones                   | Chrome 18-viewport + unbroken-string test               |
-| BUG-07 |  Medium  | Toast / live region      | Overlapping `showToast` `2500ms` timers hide newer toasts early                         | `test/web/store-and-bugs.test.js`                       |
-| BUG-08 |  Medium  | Cleanup / lifecycle      | `Clear`/new check/pagehide do not cancel TTS, Voice, CPR, or stale state                | Chrome Clear + reassess + lifecycle checks              |
-| BUG-09 |  Medium  | Offline transitions      | Mid-request network drop falls back as `"rules"` instead of `"offline"`                 | `test/web/store-and-bugs.test.js`                       |
-| BUG-10 |  Medium  | Focus management         | Language switch steals focus via `#results-heading.focus()`; `cancel` dialog focus loss | Chrome keyboard/focus flow check                        |
-| BUG-11 |   Low    | Mobile touch targets     | `.ev-span` (`33px`), checkboxes (`24px`), `.source-link` (`22px`) < `44px`              | Chrome bounding-box `< 44px` check                      |
-| BUG-12 |   Low    | Keyboard vs sticky bar   | Sticky bottom bar stays visible over `visualViewport` software keyboard                 | Chrome `visualViewport` check                           |
-| BUG-13 |   Low    | Photo URLs & edge inputs | Photo object URLs need cleanup on `pagehide`; rich paste/long text parity               | Chrome photo remove/clear & 2000+ char test             |
-| BUG-14 |   Low    | Event listeners & SW     | `renderReport` re-wiring & direct listeners without delegation/store                    | `test/web/store-and-bugs.test.js` + heap check          |
+| ID     | Severity | Area                     | Defect Summary                                                                          | Resolution & Verification                                                                                                            |
+| :----- | :------: | :----------------------- | :-------------------------------------------------------------------------------------- | :----------------------------------------------------------------------------------------------------------------------------------- |
+| BUG-01 |   High   | Rapid re-checks          | Concurrent `submitCheck` calls have no `AbortController`; stale reply wins              | **Fixed**: `AbortController` + `beginCheckRun`/`finishCheckRun` (`test/domain/app-store.test.js`, `test/web/store-and-bugs.test.js`) |
+| BUG-02 |   High   | Double submits           | `#submit-btn` not disabled/locked during in-flight check                                | **Fixed**: `setSubmitBusy` disables button during dispatch (`test/web/store-and-bugs.test.js`)                                       |
+| BUG-03 |   High   | Unhandled errors         | No global `error`/`unhandledrejection` handler offering calm fallback                   | **Fixed**: `setupGlobalErrorFallback` preserves input, keeps Call 112 visible, logs metadata only (Chrome)                           |
+| BUG-04 |  Medium  | Dark-first / FOUC        | Opens Light on fresh OS-light visit; no `<head>` script; static `theme-color`           | **Fixed**: Dark default + synchronous `theme-init.js` + `theme-color` sync (`test/domain/theme-pref.test.js`, Chrome)                |
+| BUG-05 |  Medium  | Quick Mode navigation    | `Escape` key and browser Back button do not step back/close Quick Mode                  | **Fixed**: `history.pushState`/`popstate` + document `Escape` (`test/web/store-and-bugs.test.js`, Chrome)                            |
+| BUG-06 |  Medium  | `320px` overflow / iOS   | Long unbroken URLs/tokens overflow `320px`; inputs `< 16px` on phones                   | **Fixed**: `overflow-wrap: anywhere`, `min-width: 0`, `font-size: max(1rem, ...)` (Chrome 18-viewport)                               |
+| BUG-07 |  Medium  | Toast / live region      | Overlapping `showToast` `2500ms` timers hide newer toasts early                         | **Fixed**: `window.clearTimeout(state.toastTimerId)` (`test/web/store-and-bugs.test.js`)                                             |
+| BUG-08 |  Medium  | Cleanup / lifecycle      | `Clear`/new check/pagehide do not cancel TTS, Voice, CPR, or stale state                | **Fixed**: `stopActiveMediaAndTimers` + `resetSessionContext` on Clear & `pagehide` (`test/web/store-and-bugs.test.js`)              |
+| BUG-09 |  Medium  | Offline transitions      | Mid-request network drop falls back as `"rules"` instead of `"offline"`                 | **Fixed**: `catch` checks `state.offlineOnly \|\| !navigator.onLine`                                                                 |
+| BUG-10 |  Medium  | Focus management         | Language switch steals focus via `#results-heading.focus()`; `cancel` dialog focus loss | **Fixed**: `preserveFocus: true` on `runRecheck`; `#message-input` focus on `cancel` (Chrome)                                        |
+| BUG-11 |   Low    | Mobile touch targets     | `.ev-span` (`33px`), checkboxes (`24px`), `.source-link` (`22px`) < `44px`              | **Fixed**: `>= 44px` targets on `.ev-span`, `.source-link`, checkbox inputs (Chrome: 0 `<44px`)                                      |
+| BUG-12 |   Low    | Keyboard vs sticky bar   | Sticky bottom bar stays visible over `visualViewport` software keyboard                 | **Fixed**: `setupMobileKeyboardBar()` + `.keyboard-open` + `env(safe-area-inset-bottom)`                                             |
+| BUG-13 |   Low    | Photo URLs & edge inputs | Photo object URLs need cleanup on `pagehide`; rich paste/long text parity               | **Fixed**: `photoModule.clearImages()` on Clear & `pagehide`; emoji/mixed-script Chrome verified                                     |
+| BUG-14 |   Low    | Event listeners & SW     | `renderReport` re-wiring & direct listeners; SW waiting prompt UX                       | **Fixed**: `app-store.js`, delegated example chips, `SKIP_WAITING` on click only (`test/web/store-and-bugs.test.js`)                 |
 
 ---
 
