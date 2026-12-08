@@ -4,6 +4,7 @@
  * @module web/app
  */
 
+import { createAppStoreState, setPhotoConfirmation } from "../domain/app-store.js";
 import { INCIDENT_TYPES, INPUT_LIMITS, SAFETY_MESSAGES } from "../domain/config.js";
 import { indexGuidance } from "../domain/guidance.js";
 import { formatQuickModeSummary } from "../domain/quick-mode.js";
@@ -13,7 +14,6 @@ import {
   cycleThemePreference,
   formatThemeAriaLabel,
   formatThemeButtonLabel,
-  normalizeThemePreference,
   resolveEffectiveTheme,
 } from "../domain/theme-pref.js";
 import { formatElapsedClock } from "../domain/timer.js";
@@ -69,37 +69,18 @@ function writeStorage(key, value) {
   }
 }
 
-/** @type {{
- *   offlineOnly: boolean,
- *   guidanceEntries: import("../../src/domain/types.js").GuidanceEntry[] | null,
- *   guidanceIndex: Map<any, any> | null,
- *   i18nDict: Record<string, Record<string, string>> | null,
- *   language: import("../../src/domain/types.js").SupportedLanguage,
- *   lastReport: import("../../src/domain/types.js").CheckReport | null,
- *   sessionStartMs: number,
+/** @type {import("../domain/app-store.js").AppStoreState & {
  *   timerIntervalId: number,
  *   photoModule: { getImages: () => { mimeType: string, dataBase64: string }[], clearImages: () => void } | null,
  *   shareModule: { updateShareLinks: (report: any, loc: string) => void } | null,
- *   cprModule: { syncVisibility: (spec: any) => void, stop: () => void } | null,
- *   confirmedPhotos: Set<string>,
- *   clientLocationLine: string,
- *   themePref: import("../domain/theme-pref.js").ThemePreference
+ *   cprModule: { syncVisibility: (spec: any) => void, stop: () => void } | null
  * }} */
 const state = {
-  offlineOnly: false,
-  guidanceEntries: null,
-  guidanceIndex: null,
-  i18nDict: null,
-  language: "en",
-  lastReport: null,
-  sessionStartMs: Date.now(),
+  ...createAppStoreState(readStorage("intake_bridge_theme")),
   timerIntervalId: 0,
   photoModule: null,
   shareModule: null,
   cprModule: null,
-  confirmedPhotos: new Set(),
-  clientLocationLine: "",
-  themePref: normalizeThemePreference(readStorage("intake_bridge_theme")),
 };
 
 /**
@@ -252,11 +233,7 @@ function displayReport(report) {
   renderReport(enriched, {
     setChecklistItems: (items) => checklistCtrl.setItems(items),
     onTogglePhoto: (obs, confirmed) => {
-      if (confirmed) {
-        state.confirmedPhotos.add(obs);
-      } else {
-        state.confirmedPhotos.delete(obs);
-      }
+      state.confirmedPhotos = setPhotoConfirmation(state, obs, confirmed).confirmedPhotos;
       if (state.lastReport) {
         displayReport({
           ...state.lastReport,
