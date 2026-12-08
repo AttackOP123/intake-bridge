@@ -75,8 +75,8 @@ pre {
 
 .site-header {
   background: var(--surface);
-  border-bottom: var(--border-width) solid var(--border);
-  padding: var(--space-3) 0;
+  border-bottom: var(--border-width) solid var(--control-border);
+  padding: var(--space-2) 0;
 }
 
 .header-inner {
@@ -84,30 +84,32 @@ pre {
   flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
-  gap: var(--space-3);
+  gap: var(--space-2);
 }
 
 .brand {
   display: flex;
   align-items: center;
-  gap: var(--space-3);
+  gap: var(--space-2);
+  flex-shrink: 0;
 }
 
 .brand-mark {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 44px;
-  height: 44px;
+  width: 38px;
+  height: 38px;
   border-radius: var(--radius-md);
-  background: var(--teal);
-  color: var(--teal-on-solid);
+  background: var(--action);
+  color: var(--text-on-solid);
 }
 
 h1 {
   margin: 0;
-  font-size: var(--text-xl);
+  font-size: clamp(1.05rem, 1rem + 0.45vw, 1.35rem);
   font-weight: 700;
+  white-space: nowrap;
 }
 
 h2 {
@@ -124,12 +126,18 @@ h4 {
 }
 
 .subtitle {
+  display: none;
   margin: 0;
   color: var(--muted);
   font-size: var(--text-sm);
 }
 
-.header-controls,
+@media (min-width: 1024px) {
+  .subtitle {
+    display: block;
+  }
+}
+
 .btn-row,
 .form-actions,
 .dialog-actions {
@@ -138,8 +146,20 @@ h4 {
   gap: var(--space-2);
 }
 
-.header-controls select {
-  width: auto;
+.header-controls {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: var(--space-2);
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+@media (min-width: 768px) {
+  .header-inner {
+    flex-wrap: nowrap;
+  }
 }
 
 .safety-bar {
@@ -355,6 +375,15 @@ select.btn {
   font-size: max(1rem, calc(var(--text-base) * var(--font-scale)));
   line-height: var(--line-height-base);
   touch-action: manipulation;
+}
+
+.header-controls .btn,
+.header-controls select.btn {
+  width: auto;
+  flex: 0 0 auto;
+  padding: 0 var(--space-3);
+  font-size: max(1rem, var(--text-sm));
+  white-space: nowrap;
 }
 
 .field-meta {

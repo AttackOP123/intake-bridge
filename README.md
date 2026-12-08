@@ -88,7 +88,7 @@ Deep dive: [docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md), [docs/CODEMAP.md](./d
 
 ## Screenshots
 
-|             Dark-First Intake (`70.4 KB`)             |                Dark Emergency Summary (`78.9 KB`)                |                  Light Cream Summary (`79.6 KB`)                   |             Mobile 375px View (`33.7 KB`)             |
+|             Dark-First Intake (`82.0 KB`)             |                Dark Emergency Summary (`78.8 KB`)                |                  Light Cream Summary (`92.6 KB`)                   |             Mobile 375px View (`34.8 KB`)             |
 | :---------------------------------------------------: | :--------------------------------------------------------------: | :----------------------------------------------------------------: | :---------------------------------------------------: |
 | ![Dark intake](./docs/screenshots/01-dark-intake.jpg) | ![Dark verified results](./docs/screenshots/02-dark-results.jpg) | ![Light verified results](./docs/screenshots/03-light-results.jpg) | ![Mobile 375px](./docs/screenshots/04-mobile-375.jpg) |
 
