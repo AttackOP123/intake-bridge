@@ -96,6 +96,22 @@ async function sendWebResponse(res, webRes) {
 }
 
 /**
+ * Send an application/problem+json response with security headers.
+ * @param {http.ServerResponse} res
+ * @param {AppError | unknown} err
+ * @param {string} requestId
+ */
+function sendProblemResponse(res, err, requestId) {
+  const problem = toProblemJson(err, requestId);
+  res.writeHead(problem.status, {
+    ...SECURITY_HEADERS,
+    "Content-Type": "application/problem+json; charset=utf-8",
+    "X-Request-Id": requestId,
+  });
+  res.end(JSON.stringify(problem));
+}
+
+/**
  * Serve one static file from distDir with traversal protection and cache headers.
  * @param {string} urlPath
  * @param {string} distDir
@@ -103,20 +119,25 @@ async function sendWebResponse(res, webRes) {
  * @param {string} requestId
  */
 function serveStaticFile(urlPath, distDir, res, requestId) {
-  const cleanPath = decodeURIComponent(urlPath.split("?")[0]);
+  let cleanPath;
+  try {
+    cleanPath = decodeURIComponent(urlPath.split("?")[0]);
+  } catch {
+    sendProblemResponse(
+      res,
+      new AppError(ERROR_CODES.VALIDATION_ERROR, 400, "Malformed request path."),
+      requestId
+    );
+    return;
+  }
   const relative = cleanPath === "/" ? "index.html" : cleanPath.replace(/^\/+/, "");
   const resolved = path.resolve(distDir, relative);
   if (!resolved.startsWith(distDir + path.sep) && resolved !== path.join(distDir, "index.html")) {
-    const problem = toProblemJson(
+    sendProblemResponse(
+      res,
       new AppError(ERROR_CODES.NOT_FOUND, 404, "File not found."),
       requestId
     );
-    res.writeHead(404, {
-      ...SECURITY_HEADERS,
-      "Content-Type": "application/problem+json; charset=utf-8",
-      "X-Request-Id": requestId,
-    });
-    res.end(JSON.stringify(problem));
     return;
   }
 
@@ -189,13 +210,7 @@ async function routeNodeRequest(req, res, runtime, distDir) {
         "unknown";
       await sendWebResponse(res, await handleWebCheckRequest(webReq, runtime, clientIp));
     } catch (err) {
-      const problem = toProblemJson(err, requestId);
-      res.writeHead(problem.status, {
-        ...SECURITY_HEADERS,
-        "Content-Type": "application/problem+json; charset=utf-8",
-        "X-Request-Id": requestId,
-      });
-      res.end(JSON.stringify(problem));
+      sendProblemResponse(res, err, requestId);
     }
     return;
   }

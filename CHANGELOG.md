@@ -2,6 +2,14 @@
 
 All notable changes to Intake Bridge are documented in this file.
 
+## [1.2.1] - 2026-12-08
+
+### Fixed (Pass B Correctness & Edge Cases)
+
+- **Malformed Path Handling (`adapters/cloudrun/server.mjs`)**: Guarded `decodeURIComponent` against invalid percent-encoded paths and return structured `400 application/problem+json`.
+- **Evidence Focus Token & Manifest Theme (`web/styles/main.css`, `web/manifest.webmanifest`)**: Corrected `.ev-span-active` outline from undefined `--focus-ring` to `--focus`, and aligned PWA manifest colors to dark-first `#1F2D45`.
+- **Quick Mode Reset & Language-Switch Preservation (`web/js/quick-mode-ui.js`, `web/js/app.js`)**: Reset closed-over Quick Mode answers when reopening at step 0, and re-localized active checklist/sources cleanly via `selectGuidance` during language switches without erasing AI symptoms, photo confirmations, or reassessment timelines.
+
 ## [1.2.0] - 2026-12-08
 
 ### Added & Fixed (Dark-First Theme, Mobile-First Layout, Bug Hunt & Store Refactor)

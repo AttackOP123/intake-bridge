@@ -12,7 +12,7 @@ import {
   setPhotoConfirmation,
 } from "../domain/app-store.js";
 import { INCIDENT_TYPES, INPUT_LIMITS, SAFETY_MESSAGES } from "../domain/config.js";
-import { indexGuidance } from "../domain/guidance.js";
+import { indexGuidance, selectGuidance } from "../domain/guidance.js";
 import { formatQuickModeSummary } from "../domain/quick-mode.js";
 import { buildCheckReport } from "../domain/report.js";
 import { scanRedFlags } from "../domain/rules.js";
@@ -494,6 +494,33 @@ async function runRecheck(opts = {}) {
 }
 
 /**
+ * Re-localize active report checklist, do-not items, and sources while preserving context.
+ * @param {import("../../src/domain/types.js").SupportedLanguage} lang
+ */
+async function relocalizeActiveReport(lang) {
+  if (!state.lastReport) {
+    return;
+  }
+  const guidanceIndex = await ensureGuidanceIndex();
+  const guidance = selectGuidance({
+    guidanceIndex,
+    primaryType: state.lastReport.incidentForm.incidentType,
+    candidateTypes: [state.lastReport.incidentForm.incidentType],
+    triageLevel: state.lastReport.triageLevel,
+    language: lang,
+  });
+  displayReport(
+    {
+      ...state.lastReport,
+      checklist: guidance.checklist,
+      doNotList: guidance.doNotList,
+      whyThisResult: { ...state.lastReport.whyThisResult, guidanceSources: guidance.sources },
+    },
+    { preserveFocus: true }
+  );
+}
+
+/**
  * Lazy-load i18n dictionary and update translated labels with lang attributes.
  * @param {string} rawLang
  */
@@ -532,9 +559,7 @@ async function switchLanguage(rawLang) {
   for (const blockId of ["checklist-section", "donot-section"]) {
     document.getElementById(blockId)?.setAttribute("lang", lang);
   }
-  if (state.lastReport) {
-    await runRecheck({ preserveFocus: true });
-  }
+  await relocalizeActiveReport(lang);
 }
 
 /**

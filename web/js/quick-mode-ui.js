@@ -283,10 +283,11 @@ function bindQuickModeNavKeys(panel, getStep, stepBack, closePanel) {
  * Manage step progression and visibility transitions for Quick Mode.
  * @param {HTMLElement} toggleBtn
  * @param {HTMLElement} panel
+ * @param {import("../../src/domain/types.js").QuickModeAnswers} answers
  * @param {(val: string) => void} onPick
  * @param {(msg: string) => void} announce
  */
-function createQuickController(toggleBtn, panel, onPick, announce) {
+function createQuickController(toggleBtn, panel, answers, onPick, announce) {
   const state = { stepIndex: 0, incidentHint: "" };
   const closePanel = (/** @type {boolean} */ returnFocus) => {
     panel.classList.add("hidden");
@@ -296,6 +297,9 @@ function createQuickController(toggleBtn, panel, onPick, announce) {
     }
   };
   const openPanel = () => {
+    for (const key of Object.keys(answers)) {
+      delete answers[/** @type {keyof typeof answers} */ (key)];
+    }
     panel.classList.remove("hidden");
     toggleBtn.setAttribute("aria-expanded", "true");
     state.stepIndex = 0;
@@ -325,7 +329,7 @@ export function initQuickMode({ onComplete, announce }) {
   }
   /** @type {import("../../src/domain/types.js").QuickModeAnswers} */
   const answers = {};
-  const ctrl = createQuickController(toggleBtn, panel, (value) => onPick(value), announce);
+  const ctrl = createQuickController(toggleBtn, panel, answers, (value) => onPick(value), announce);
   const onPick = (/** @type {string} */ value) => {
     storeQuickAnswer(answers, QUICK_QUESTIONS[ctrl.state.stepIndex].id, value);
     if (ctrl.state.stepIndex + 1 < QUICK_QUESTIONS.length) {

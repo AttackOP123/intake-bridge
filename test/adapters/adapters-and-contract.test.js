@@ -147,6 +147,10 @@ describe("HTTP adapters, headers, and OpenAPI contract", () => {
       assert.notEqual(res.status, 500);
       const body = await res.text();
       assert.equal(body.includes('"devDependencies"'), false);
+
+      const badUriRes = await fetch(`http://127.0.0.1:${addr.port}/%E0%A4%A`);
+      assert.equal(badUriRes.status, 400);
+      assert.match(badUriRes.headers.get("content-type") ?? "", /application\/problem\+json/);
     } finally {
       await new Promise((resolve) => server.close(() => resolve(undefined)));
     }

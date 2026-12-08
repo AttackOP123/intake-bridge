@@ -639,7 +639,7 @@ select.btn {
 }
 
 .ev-span-active {
-  outline: 2px solid var(--focus-ring);
+  outline: 2px solid var(--focus);
   outline-offset: 1px;
 }
 

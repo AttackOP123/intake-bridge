@@ -77,4 +77,19 @@ describe("bug-log regression invariants", () => {
     assert.equal(appJs.includes("controllerchange"), false);
     assert.ok(appJs.includes('postMessage({ type: "SKIP_WAITING" })'));
   });
+
+  it("BUG-15..18: guards Quick Mode answer reset, focus token, manifest dark colors, and i18n context preservation", () => {
+    const qmJs = readFileSync(path.join(ROOT, "web", "js", "quick-mode-ui.js"), "utf8");
+    const css = readFileSync(path.join(ROOT, "web", "styles", "main.css"), "utf8");
+    const appJs = readFileSync(path.join(ROOT, "web", "js", "app.js"), "utf8");
+    const manifest = JSON.parse(
+      readFileSync(path.join(ROOT, "web", "manifest.webmanifest"), "utf8")
+    );
+    assert.ok(qmJs.includes("delete answers["));
+    assert.equal(css.includes("--focus-ring"), false);
+    assert.ok(css.includes("var(--focus)"));
+    assert.equal(manifest.background_color, "#1F2D45");
+    assert.equal(manifest.theme_color, "#1F2D45");
+    assert.ok(appJs.includes("selectGuidance({"));
+  });
 });
