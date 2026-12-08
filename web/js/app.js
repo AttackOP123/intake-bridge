@@ -4,7 +4,13 @@
  * @module web/app
  */
 
-import { createAppStoreState, setPhotoConfirmation } from "../domain/app-store.js";
+import {
+  beginCheckRun,
+  createAppStoreState,
+  finishCheckRun,
+  resetSessionContext,
+  setPhotoConfirmation,
+} from "../domain/app-store.js";
 import { INCIDENT_TYPES, INPUT_LIMITS, SAFETY_MESSAGES } from "../domain/config.js";
 import { indexGuidance } from "../domain/guidance.js";
 import { formatQuickModeSummary } from "../domain/quick-mode.js";
@@ -71,16 +77,24 @@ function writeStorage(key, value) {
 
 /** @type {import("../domain/app-store.js").AppStoreState & {
  *   timerIntervalId: number,
+ *   toastTimerId: number,
+ *   abortCtrl: AbortController | null,
  *   photoModule: { getImages: () => { mimeType: string, dataBase64: string }[], clearImages: () => void } | null,
+ *   voiceModule: { stop: () => void } | null,
  *   shareModule: { updateShareLinks: (report: any, loc: string) => void } | null,
- *   cprModule: { syncVisibility: (spec: any) => void, stop: () => void } | null
+ *   cprModule: { syncVisibility: (spec: any) => void, stop: () => void } | null,
+ *   lastClientErrorMeta: { kind: string, name: string, at: number } | null
  * }} */
 const state = {
   ...createAppStoreState(readStorage("intake_bridge_theme")),
   timerIntervalId: 0,
+  toastTimerId: 0,
+  abortCtrl: null,
   photoModule: null,
+  voiceModule: null,
   shareModule: null,
   cprModule: null,
+  lastClientErrorMeta: null,
 };
 
 /**
@@ -135,7 +149,24 @@ function showToast(msg) {
   toast.append(svg, document.createTextNode(msg));
   toast.classList.remove("hidden");
   announceStatus(msg);
-  window.setTimeout(() => toast.classList.add("hidden"), 2500);
+  window.clearTimeout(state.toastTimerId);
+  state.toastTimerId = window.setTimeout(() => toast.classList.add("hidden"), 2500);
+}
+
+/**
+ * Clean up active TTS speech synthesis, dictation, CPR helper, and optional intervals.
+ * @param {boolean} stopElapsed
+ */
+function stopActiveMediaAndTimers(stopElapsed) {
+  if ("speechSynthesis" in window) {
+    window.speechSynthesis.cancel();
+  }
+  state.voiceModule?.stop();
+  state.cprModule?.stop();
+  if (stopElapsed) {
+    window.clearInterval(state.timerIntervalId);
+    state.timerIntervalId = 0;
+  }
 }
 
 /**
@@ -226,21 +257,26 @@ async function syncResultEnhancements(report, rawMessage) {
 /**
  * Display a report and wire interactive photo, checklist, share, highlight, and CPR views.
  * @param {import("../../src/domain/types.js").CheckReport} report
+ * @param {{ preserveFocus?: boolean }} [opts]
  */
-function displayReport(report) {
+function displayReport(report, opts = {}) {
   const enriched = attachClientLocation(report);
   state.lastReport = enriched;
   renderReport(enriched, {
+    preserveFocus: opts.preserveFocus,
     setChecklistItems: (items) => checklistCtrl.setItems(items),
     onTogglePhoto: (obs, confirmed) => {
       state.confirmedPhotos = setPhotoConfirmation(state, obs, confirmed).confirmedPhotos;
       if (state.lastReport) {
-        displayReport({
-          ...state.lastReport,
-          photoConfirmations: state.lastReport.photoConfirmations.map((item) =>
-            item.observation === obs ? { ...item, confirmed } : item
-          ),
-        });
+        displayReport(
+          {
+            ...state.lastReport,
+            photoConfirmations: state.lastReport.photoConfirmations.map((item) =>
+              item.observation === obs ? { ...item, confirmed } : item
+            ),
+          },
+          { preserveFocus: true }
+        );
       }
     },
   });
@@ -309,14 +345,15 @@ function readInputs() {
 }
 
 /**
- * Fetch /api/v1/check or fall back to local pure rules check.
+ * Fetch /api/v1/check with AbortController or fall back to local pure rules check.
  * @param {string} message
  * @param {string} medicalNotes
  * @param {import("../../src/domain/types.js").QuickModeAnswers | undefined} quickMode
  * @param {boolean} useAi
+ * @param {AbortSignal} signal
  * @returns {Promise<import("../../src/domain/types.js").CheckReport>}
  */
-async function executeCheckRequest(message, medicalNotes, quickMode, useAi) {
+async function executeCheckRequest(message, medicalNotes, quickMode, useAi, signal) {
   const images = state.photoModule?.getImages() ?? [];
   stepper.advance("read", "rules");
   if (!useAi) {
@@ -326,6 +363,7 @@ async function executeCheckRequest(message, medicalNotes, quickMode, useAi) {
   stepper.advance("rules", "ai");
   const res = await fetch("/api/v1/check", {
     method: "POST",
+    signal,
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
       message,
@@ -340,7 +378,40 @@ async function executeCheckRequest(message, medicalNotes, quickMode, useAi) {
 }
 
 /**
- * Execute intake check via server API or offline local rules depending on mode.
+ * Finalize a check run if sequence still matches latest submission.
+ * @param {number} seq
+ * @param {import("../../src/domain/types.js").CheckReport} report
+ */
+function acceptCheckResult(seq, report) {
+  const { next, accepted } = finishCheckRun(state, seq, report);
+  Object.assign(state, next);
+  if (!accepted) {
+    return;
+  }
+  stepper.advance("verify", "plan");
+  displayReport(report);
+  stepper.finish();
+}
+
+/**
+ * Toggle aria-busy and disabled state on submit button cleanly.
+ * @param {HTMLButtonElement | null} btn
+ * @param {boolean} busy
+ */
+function setSubmitBusy(btn, busy) {
+  if (!btn) {
+    return;
+  }
+  if (busy) {
+    btn.setAttribute("aria-busy", "true");
+  } else {
+    btn.removeAttribute("aria-busy");
+  }
+  btn.disabled = busy;
+}
+
+/**
+ * Execute intake check with double-submit guard and AbortController race cancellation.
  * @param {import("../../src/domain/types.js").QuickModeAnswers} [quickMode]
  * @param {string} [incidentHint]
  */
@@ -352,35 +423,53 @@ async function submitCheck(quickMode, incidentHint) {
     document.getElementById("message-input")?.focus();
     return;
   }
+  stopActiveMediaAndTimers(false);
+  state.abortCtrl?.abort();
+  const ctrl = new AbortController();
+  state.abortCtrl = ctrl;
+  const started = beginCheckRun(state);
+  Object.assign(state, started.next);
+
   const submitBtn = /** @type {HTMLButtonElement | null} */ (document.getElementById("submit-btn"));
-  submitBtn?.setAttribute("aria-busy", "true");
+  setSubmitBusy(submitBtn, true);
   startElapsedTimer();
   const useAi = !state.offlineOnly && navigator.onLine;
   stepper.start(useAi);
 
   try {
-    const report = await executeCheckRequest(message, inputs.medicalNotes, quickMode, useAi);
-    stepper.advance("verify", "plan");
-    displayReport(report);
-    stepper.finish();
-  } catch {
+    const report = await executeCheckRequest(
+      message,
+      inputs.medicalNotes,
+      quickMode,
+      useAi,
+      ctrl.signal
+    );
+    acceptCheckResult(started.seq, report);
+  } catch (err) {
+    if (err instanceof Error && err.name === "AbortError") {
+      return;
+    }
+    const mode = state.offlineOnly || !navigator.onLine ? "offline" : "rules";
     const fallback = await runLocalCheck({
       message,
       medicalNotes: inputs.medicalNotes,
       quickMode,
-      mode: "rules",
+      mode,
     });
-    displayReport(fallback);
-    stepper.finish();
+    acceptCheckResult(started.seq, fallback);
   } finally {
-    submitBtn?.removeAttribute("aria-busy");
+    if (state.requestSeq === started.seq) {
+      state.isSubmitting = false;
+      setSubmitBusy(submitBtn, false);
+    }
   }
 }
 
 /**
  * Recompute verified summary locally using user-edited incident form values.
+ * @param {{ preserveFocus?: boolean }} [opts]
  */
-async function runRecheck() {
+async function runRecheck(opts = {}) {
   const { message, medicalNotes } = readInputs();
   const readVal = (/** @type {string} */ id, /** @type {string} */ fallback) =>
     /** @type {HTMLInputElement | HTMLSelectElement | null} */ (document.getElementById(id))
@@ -400,7 +489,7 @@ async function runRecheck() {
     overrides,
     mode: state.offlineOnly || !navigator.onLine ? "offline" : "rules",
   });
-  displayReport(report);
+  displayReport(report, opts);
   showToast("Re-checked locally without AI.");
 }
 
@@ -444,7 +533,7 @@ async function switchLanguage(rawLang) {
     document.getElementById(blockId)?.setAttribute("lang", lang);
   }
   if (state.lastReport) {
-    await runRecheck();
+    await runRecheck({ preserveFocus: true });
   }
 }
 
@@ -485,29 +574,34 @@ function setupConsentDialog() {
   dialog.addEventListener("cancel", () => {
     state.offlineOnly = true;
     sessionStorage.setItem("intake_bridge_consent", "offline");
+    window.setTimeout(() => document.getElementById("message-input")?.focus(), 0);
   });
 }
 
 /**
- * Wire example scenario chips and Clear button.
+ * Wire example scenario chips (delegated) and Clear button with full session cleanup.
  * @param {HTMLTextAreaElement | null} msgEl
  * @param {HTMLTextAreaElement | null} notesEl
  * @param {() => void} updateCounters
  */
 function setupExampleButtons(msgEl, notesEl, updateCounters) {
-  document.querySelectorAll(".example-btn").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      const key = /** @type {keyof typeof EXAMPLES} */ (btn.getAttribute("data-example"));
-      const sample = EXAMPLES[key];
-      if (sample && msgEl && notesEl) {
-        msgEl.value = sample.message;
-        notesEl.value = sample.notes;
-        updateCounters();
-        announceStatus("Example loaded.");
-      }
-    });
+  document.querySelector(".examples-row")?.addEventListener("click", (ev) => {
+    const btn = /** @type {HTMLElement | null} */ (ev.target)?.closest(".example-btn");
+    if (!btn) {
+      return;
+    }
+    const key = /** @type {keyof typeof EXAMPLES} */ (btn.getAttribute("data-example"));
+    const sample = EXAMPLES[key];
+    if (sample && msgEl && notesEl) {
+      msgEl.value = sample.message;
+      notesEl.value = sample.notes;
+      updateCounters();
+      announceStatus("Example loaded.");
+    }
   });
   document.getElementById("clear-btn")?.addEventListener("click", () => {
+    state.abortCtrl?.abort();
+    stopActiveMediaAndTimers(true);
     if (msgEl) {
       msgEl.value = "";
     }
@@ -515,6 +609,10 @@ function setupExampleButtons(msgEl, notesEl, updateCounters) {
       notesEl.value = "";
     }
     state.photoModule?.clearImages();
+    Object.assign(state, resetSessionContext(state));
+    document.getElementById("results-section")?.classList.add("hidden");
+    document.getElementById("pipeline-stepper-box")?.classList.add("hidden");
+    document.getElementById("cpr-helper-box")?.classList.add("hidden");
     updateCounters();
     announceStatus("Inputs cleared.");
   });
@@ -527,13 +625,14 @@ function setupExampleButtons(msgEl, notesEl, updateCounters) {
  */
 function setupLazyMediaModules(msgEl, updateCounters) {
   if (msgEl && ("SpeechRecognition" in window || "webkitSpeechRecognition" in window)) {
-    void import("./voice.js").then((mod) =>
-      mod.initVoiceDictation({
-        targetInput: msgEl,
-        announce: announceStatus,
-        onTranscriptChange: updateCounters,
-      })
-    );
+    void import("./voice.js").then((mod) => {
+      state.voiceModule =
+        mod.initVoiceDictation({
+          targetInput: msgEl,
+          announce: announceStatus,
+          onTranscriptChange: updateCounters,
+        }) ?? null;
+    });
   }
   void import("./photos.js").then((mod) => {
     if (!state.photoModule) {
@@ -666,20 +765,53 @@ function setupOfflinePwa() {
   syncOnline();
 
   if ("serviceWorker" in navigator) {
+    /** @type {ServiceWorkerRegistration | null} */
+    let activeReg = null;
+    const showUpdate = () =>
+      document.getElementById("sw-update-banner")?.classList.remove("hidden");
     void navigator.serviceWorker.register("./sw.js").then((reg) => {
+      activeReg = reg;
+      if (reg.waiting && navigator.serviceWorker.controller) {
+        showUpdate();
+      }
       reg.addEventListener("updatefound", () => {
         const sw = reg.installing;
         sw?.addEventListener("statechange", () => {
           if (sw.state === "installed" && navigator.serviceWorker.controller) {
-            document.getElementById("sw-update-banner")?.classList.remove("hidden");
+            showUpdate();
           }
         });
       });
     });
     document.getElementById("sw-reload-btn")?.addEventListener("click", () => {
+      activeReg?.waiting?.postMessage({ type: "SKIP_WAITING" });
       window.location.reload();
     });
   }
+}
+
+/**
+ * Register global error and rejection fallbacks that preserve input, keep Call 112 visible,
+ * and store metadata only (never user text, notes, images, or coordinates).
+ */
+function setupGlobalErrorFallback() {
+  const showFallback = (/** @type {string} */ kind, /** @type {unknown} */ err) => {
+    const name = err instanceof Error ? err.name.slice(0, 48) : "UnexpectedError";
+    state.lastClientErrorMeta = { kind, name, at: Date.now() };
+    document.getElementById("top-call-112")?.classList.remove("hidden");
+    announceStatus(
+      "Something went wrong on this screen — Call 112 if urgent, or use Guided quick check.",
+      "warning"
+    );
+  };
+  window.addEventListener("error", (ev) => showFallback("error", ev.error));
+  window.addEventListener("unhandledrejection", (ev) => showFallback("rejection", ev.reason));
+  window.addEventListener("pagehide", () => {
+    state.abortCtrl?.abort();
+    stopActiveMediaAndTimers(true);
+    window.clearTimeout(state.toastTimerId);
+    state.photoModule?.clearImages();
+  });
 }
 
 /**
@@ -767,6 +899,7 @@ setupInputsAndLazyFeatures();
 setupConsentDialog();
 setupActions();
 setupOfflinePwa();
+setupGlobalErrorFallback();
 initQuickMode({
   onComplete: (answers, incidentHint) => void submitCheck(answers, incidentHint),
   announce: announceStatus,

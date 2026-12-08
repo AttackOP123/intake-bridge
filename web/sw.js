@@ -53,15 +53,15 @@ const STATIC_ASSETS = [
 
 self.addEventListener("install", (event) => {
   const swEvent = /** @type {any} */ (event);
-  swEvent.waitUntil(
-    caches
-      .open(CACHE_VERSION)
-      .then((cache) => cache.addAll(STATIC_ASSETS))
-      .then(() => {
-        const sw = /** @type {any} */ (self);
-        return sw.skipWaiting();
-      })
-  );
+  swEvent.waitUntil(caches.open(CACHE_VERSION).then((cache) => cache.addAll(STATIC_ASSETS)));
+});
+
+self.addEventListener("message", (event) => {
+  const msgEvent = /** @type {any} */ (event);
+  if (msgEvent.data?.type === "SKIP_WAITING") {
+    const sw = /** @type {any} */ (self);
+    void sw.skipWaiting();
+  }
 });
 
 self.addEventListener("activate", (event) => {

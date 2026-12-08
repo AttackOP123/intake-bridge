@@ -38,13 +38,20 @@ function createSession(SpeechCtor, lang, targetInput, onStart, onEnd, onTranscri
 }
 
 /**
- * Initialize voice dictation controls when browser speech recognition exists.
- * @param {Object} opts
- * @param {HTMLTextAreaElement} opts.targetInput
- * @param {(msg: string) => void} opts.announce
- * @param {() => void} opts.onTranscriptChange
+ * Update speak toggle button label and aria-pressed state.
+ * @param {HTMLButtonElement} speakBtn
+ * @param {boolean} listening
  */
-export function initVoiceDictation({ targetInput, announce, onTranscriptChange }) {
+function setSpeakUi(speakBtn, listening) {
+  speakBtn.textContent = listening ? "Listening... (tap to stop)" : "Speak";
+  speakBtn.setAttribute("aria-pressed", listening ? "true" : "false");
+}
+
+/**
+ * Resolve voice SpeechRecognition constructor and required DOM elements.
+ * @returns {{ SpeechCtor: any, container: HTMLElement, speakBtn: HTMLButtonElement, langSelect: HTMLSelectElement } | null}
+ */
+function resolveVoiceElements() {
   const win = /** @type {any} */ (window);
   const SpeechCtor = win.SpeechRecognition || win.webkitSpeechRecognition;
   const container = document.getElementById("voice-controls");
@@ -52,28 +59,51 @@ export function initVoiceDictation({ targetInput, announce, onTranscriptChange }
   const langSelect = /** @type {HTMLSelectElement | null} */ (
     document.getElementById("voice-lang")
   );
-  if (!SpeechCtor || !container || !speakBtn || !langSelect) {
-    return;
+  return SpeechCtor && container && speakBtn && langSelect
+    ? { SpeechCtor, container, speakBtn, langSelect }
+    : null;
+}
+
+/**
+ * Initialize voice dictation controls when browser speech recognition exists.
+ * @param {Object} opts
+ * @param {HTMLTextAreaElement} opts.targetInput
+ * @param {(msg: string) => void} opts.announce
+ * @param {() => void} opts.onTranscriptChange
+ * @returns {{ stop: () => void } | undefined}
+ */
+export function initVoiceDictation({ targetInput, announce, onTranscriptChange }) {
+  const dom = resolveVoiceElements();
+  if (!dom) {
+    return undefined;
   }
+  const { SpeechCtor, container, speakBtn, langSelect } = dom;
 
   container.classList.remove("hidden");
   let active = false;
   /** @type {any} */
   let recognition = null;
 
+  const resetUi = () => {
+    active = false;
+    recognition = null;
+    setSpeakUi(speakBtn, false);
+  };
   const stopListening = () => {
-    if (!active) {
+    if (!active && !recognition) {
       return;
     }
-    active = false;
-    speakBtn.textContent = "Speak";
-    speakBtn.setAttribute("aria-pressed", "false");
+    try {
+      recognition?.stop();
+    } catch {
+      /* already stopped */
+    }
+    resetUi();
     announce("Voice dictation stopped.");
   };
 
   speakBtn.addEventListener("click", () => {
     if (active && recognition) {
-      recognition.stop();
       stopListening();
       return;
     }
@@ -83,13 +113,14 @@ export function initVoiceDictation({ targetInput, announce, onTranscriptChange }
       targetInput,
       () => {
         active = true;
-        speakBtn.textContent = "Listening... (tap to stop)";
-        speakBtn.setAttribute("aria-pressed", "true");
+        setSpeakUi(speakBtn, true);
         announce("Listening for speech dictation.");
       },
-      stopListening,
+      resetUi,
       onTranscriptChange
     );
     recognition.start();
   });
+
+  return { stop: stopListening };
 }

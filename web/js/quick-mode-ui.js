@@ -254,6 +254,64 @@ function renderQuickStepById(stepIndex, onPick, announce) {
 }
 
 /**
+ * Bind Escape and browser Back-button (popstate) handlers for Quick Mode.
+ * @param {HTMLElement} panel
+ * @param {() => number} getStep
+ * @param {() => void} stepBack
+ * @param {(returnFocus: boolean) => void} closePanel
+ */
+function bindQuickModeNavKeys(panel, getStep, stepBack, closePanel) {
+  panel.addEventListener("keydown", (ev) => {
+    if (ev.key === "Escape" && !panel.classList.contains("hidden")) {
+      ev.preventDefault();
+      closePanel(true);
+    }
+  });
+  window.addEventListener("popstate", () => {
+    if (panel.classList.contains("hidden")) {
+      return;
+    }
+    if (getStep() > 0) {
+      stepBack();
+    } else {
+      closePanel(true);
+    }
+  });
+}
+
+/**
+ * Manage step progression and visibility transitions for Quick Mode.
+ * @param {HTMLElement} toggleBtn
+ * @param {HTMLElement} panel
+ * @param {(val: string) => void} onPick
+ * @param {(msg: string) => void} announce
+ */
+function createQuickController(toggleBtn, panel, onPick, announce) {
+  const state = { stepIndex: 0, incidentHint: "" };
+  const closePanel = (/** @type {boolean} */ returnFocus) => {
+    panel.classList.add("hidden");
+    toggleBtn.setAttribute("aria-expanded", "false");
+    if (returnFocus) {
+      toggleBtn.focus();
+    }
+  };
+  const openPanel = () => {
+    panel.classList.remove("hidden");
+    toggleBtn.setAttribute("aria-expanded", "true");
+    state.stepIndex = 0;
+    window.history.pushState({ quickModeStep: 0 }, "");
+    renderQuickStepById(state.stepIndex, onPick, announce);
+  };
+  const stepBack = () => {
+    if (state.stepIndex > 0) {
+      state.stepIndex -= 1;
+      renderQuickStepById(state.stepIndex, onPick, announce);
+    }
+  };
+  return { state, closePanel, openPanel, stepBack };
+}
+
+/**
  * Initialize the 5-step Guided Quick Mode panel and visual incident picker.
  * @param {Object} opts
  * @param {(answers: import("../../src/domain/types.js").QuickModeAnswers, incidentHint?: string) => void} opts.onComplete
@@ -265,41 +323,31 @@ export function initQuickMode({ onComplete, announce }) {
   if (!toggleBtn || !panel) {
     return;
   }
-  const state = { stepIndex: 0, incidentHint: "" };
   /** @type {import("../../src/domain/types.js").QuickModeAnswers} */
   const answers = {};
+  const ctrl = createQuickController(toggleBtn, panel, (value) => onPick(value), announce);
   const onPick = (/** @type {string} */ value) => {
-    storeQuickAnswer(answers, QUICK_QUESTIONS[state.stepIndex].id, value);
-    if (state.stepIndex + 1 < QUICK_QUESTIONS.length) {
-      state.stepIndex += 1;
-      renderQuickStepById(state.stepIndex, onPick, announce);
+    storeQuickAnswer(answers, QUICK_QUESTIONS[ctrl.state.stepIndex].id, value);
+    if (ctrl.state.stepIndex + 1 < QUICK_QUESTIONS.length) {
+      ctrl.state.stepIndex += 1;
+      window.history.pushState({ quickModeStep: ctrl.state.stepIndex }, "");
+      renderQuickStepById(ctrl.state.stepIndex, onPick, announce);
       return;
     }
-    panel.classList.add("hidden");
-    toggleBtn.setAttribute("aria-expanded", "false");
-    onComplete({ ...answers }, state.incidentHint);
+    ctrl.closePanel(false);
+    onComplete({ ...answers }, ctrl.state.incidentHint);
   };
-  const openQuickPanel = () => {
-    panel.classList.remove("hidden");
-    toggleBtn.setAttribute("aria-expanded", "true");
-    state.stepIndex = 0;
-    renderQuickStepById(state.stepIndex, onPick, announce);
-  };
+  bindQuickModeNavKeys(panel, () => ctrl.state.stepIndex, ctrl.stepBack, ctrl.closePanel);
   bindQuickModeControls({
     toggleBtn,
     panel,
-    openQuickPanel,
-    stepBack: () => {
-      if (state.stepIndex > 0) {
-        state.stepIndex -= 1;
-        renderQuickStepById(state.stepIndex, onPick, announce);
-      }
-    },
+    openQuickPanel: ctrl.openPanel,
+    stepBack: ctrl.stepBack,
     onTile: (summary) => {
-      state.incidentHint = summary;
+      ctrl.state.incidentHint = summary;
       announce(`Selected ${summary}.`);
       if (panel.classList.contains("hidden")) {
-        openQuickPanel();
+        ctrl.openPanel();
       }
     },
   });

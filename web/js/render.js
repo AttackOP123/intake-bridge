@@ -348,11 +348,12 @@ function renderWhyPanel(why) {
 }
 
 /**
- * Render the entire CheckReport safely into the DOM and focus results heading.
+ * Render the entire CheckReport safely into the DOM and optionally preserve focus.
  * @param {import("../../src/domain/types.js").CheckReport} report
  * @param {{
  *   onTogglePhoto?: (observation: string, confirmed: boolean) => void,
- *   setChecklistItems?: (items: import("../../src/domain/types.js").ChecklistStep[]) => void
+ *   setChecklistItems?: (items: import("../../src/domain/types.js").ChecklistStep[]) => void,
+ *   preserveFocus?: boolean
  * }} [opts]
  */
 export function renderReport(report, opts = {}) {
@@ -378,5 +379,7 @@ export function renderReport(report, opts = {}) {
   populateEditableForm(report.incidentForm);
   const results = document.getElementById("results-section");
   results?.classList.remove("hidden");
-  document.getElementById("results-heading")?.focus();
+  if (!opts.preserveFocus) {
+    document.getElementById("results-heading")?.focus();
+  }
 }

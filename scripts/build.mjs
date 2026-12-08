@@ -61,7 +61,6 @@ function build() {
   copyDir(path.join(ROOT, "src", "domain"), path.join(DIST, "domain"));
   copyDir(path.join(ROOT, "data"), path.join(DIST, "data"));
   copyDir(path.join(WEB, "js"), path.join(DIST, "js"));
-  copyDir(path.join(WEB, "styles"), path.join(DIST, "styles"));
   if (readdirSync(WEB).includes("icons")) {
     copyDir(path.join(WEB, "icons"), path.join(DIST, "icons"));
   }
