@@ -144,7 +144,14 @@ function showToast(msg) {
   if (!toast) {
     return;
   }
-  toast.textContent = msg;
+  toast.textContent = "";
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("class", "icon");
+  svg.setAttribute("aria-hidden", "true");
+  const use = document.createElementNS("http://www.w3.org/2000/svg", "use");
+  use.setAttribute("href", "#icon-check");
+  svg.append(use);
+  toast.append(svg, document.createTextNode(msg));
   toast.classList.remove("hidden");
   announceStatus(msg);
   window.setTimeout(() => toast.classList.add("hidden"), 2500);
@@ -712,10 +719,35 @@ async function copyDispatcherScript() {
 }
 
 /**
+ * Hide mobile sticky bottom bar when software keyboard opens or input is active.
+ */
+function setupMobileKeyboardBar() {
+  const bar = document.querySelector(".mobile-action-bar");
+  const mainEl = document.getElementById("main-content");
+  if (!bar) {
+    return;
+  }
+  const syncBar = () => {
+    const vv = window.visualViewport;
+    const kbOpen = Boolean(vv && vv.height < window.innerHeight * 0.78);
+    const activeTag = document.activeElement?.tagName;
+    const editingText = activeTag === "TEXTAREA" || activeTag === "INPUT";
+    bar.classList.toggle("keyboard-open", kbOpen || editingText);
+  };
+  window.visualViewport?.addEventListener("resize", syncBar);
+  mainEl?.addEventListener("focusin", syncBar);
+  mainEl?.addEventListener("focusout", () => window.setTimeout(syncBar, 60));
+}
+
+/**
  * Initialize form submission, copy, print, sticky bar, and read-aloud actions.
  */
 function setupActions() {
   setupHeaderControls();
+  setupMobileKeyboardBar();
+  document.getElementById("footer-privacy-btn")?.addEventListener("click", () => {
+    document.getElementById("consent-open-btn")?.click();
+  });
   document.getElementById("intake-form")?.addEventListener("submit", (ev) => {
     ev.preventDefault();
     void submitCheck();

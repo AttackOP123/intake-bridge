@@ -194,6 +194,35 @@ function renderHeaderBanners(report) {
 }
 
 /**
+ * Render missing-information follow-up questions or a calm verified empty state.
+ * @param {HTMLElement | null} followList
+ * @param {string[]} questions
+ */
+function renderFollowUpQuestions(followList, questions) {
+  if (!followList) {
+    return;
+  }
+  clearNode(followList);
+  if (questions.length === 0) {
+    const li = document.createElement("li");
+    li.className = "empty-state";
+    li.append(
+      makeIcon("icon-check"),
+      document.createTextNode(
+        "No immediate missing details — confirm summary or add context above if needed."
+      )
+    );
+    followList.append(li);
+    return;
+  }
+  for (const q of questions) {
+    const li = document.createElement("li");
+    li.textContent = q;
+    followList.append(li);
+  }
+}
+
+/**
  * Render contradiction alerts, follow-up questions, and ungrounded items.
  * @param {import("../../src/domain/types.js").CheckReport} report
  */
@@ -218,19 +247,7 @@ function renderAlertsAndQuestions(report) {
     }
   }
 
-  const followList = document.getElementById("followup-list");
-  if (followList) {
-    clearNode(followList);
-    const items =
-      report.followUpQuestions.length > 0
-        ? report.followUpQuestions
-        : ["No immediate follow-up questions."];
-    for (const q of items) {
-      const li = document.createElement("li");
-      li.textContent = q;
-      followList.append(li);
-    }
-  }
+  renderFollowUpQuestions(document.getElementById("followup-list"), report.followUpQuestions);
 
   const notFoundBox = document.getElementById("not-found-box");
   const notFoundList = document.getElementById("not-found-list");
