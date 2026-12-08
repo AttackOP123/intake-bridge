@@ -94,12 +94,19 @@ describe("scanRedFlags", () => {
     assert.ok(res.candidateTypes.includes("other"));
   });
 
-  it("runs quickly in linear time on maximum length input", () => {
+  it("runs quickly in linear time on maximum length and adversarial near-match inputs", () => {
     const maxInput = "small bump ".repeat(250) + "chest pain";
     const start = performance.now();
     const res = scanRedFlags(maxInput.slice(0, INPUT_LIMITS.MAX_MESSAGE_CHARS));
     const elapsed = performance.now() - start;
     assert.equal(res.triageFloor, "critical");
     assert.ok(elapsed < 25, `Expected <25ms, got ${elapsed}ms`);
+
+    const adversarial = "not breathi ".repeat(300) + "unconsciou ".repeat(80);
+    const advStart = performance.now();
+    const advRes = scanRedFlags(adversarial.slice(0, INPUT_LIMITS.MAX_MESSAGE_CHARS));
+    const advElapsed = performance.now() - advStart;
+    assert.equal(advRes.triageFloor, "unknown");
+    assert.ok(advElapsed < 25, `Expected ReDoS-safe <25ms, got ${advElapsed}ms`);
   });
 });

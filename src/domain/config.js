@@ -92,6 +92,22 @@ export const INPUT_LIMITS = Object.freeze({
     "confirmedOverrides",
     "confirmedPhotoObservations",
   ]),
+  ALLOWED_OVERRIDE_FIELDS: Object.freeze([
+    "incidentType",
+    "locationText",
+    "peopleAffected",
+    "patientAgeGroup",
+    "conscious",
+    "breathing",
+    "bleeding",
+  ]),
+  ALLOWED_QUICK_MODE_FIELDS: Object.freeze([
+    "breathing",
+    "awake",
+    "heavyBleeding",
+    "peopleHurt",
+    "location",
+  ]),
 });
 
 export const RELIABILITY_CONFIG = Object.freeze({

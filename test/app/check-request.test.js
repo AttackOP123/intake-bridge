@@ -80,6 +80,29 @@ describe("validateCheckRequest", () => {
     );
     assert.throws(
       () =>
+        validateCheckRequest(
+          JSON.parse('{"message":"ok","confirmedOverrides":{"__proto__":{"polluted":"yes"}}}')
+        ),
+      (err) => /** @type {any} */ (err).code === ERROR_CODES.VALIDATION_ERROR
+    );
+    assert.throws(
+      () =>
+        validateCheckRequest({
+          message: "ok",
+          confirmedOverrides: { constructor: "x", unexpectedKey: "y" },
+        }),
+      (err) => /** @type {any} */ (err).code === ERROR_CODES.VALIDATION_ERROR
+    );
+    assert.throws(
+      () =>
+        validateCheckRequest({
+          message: "ok",
+          quickMode: /** @type {any} */ ({ extra: "bad" }),
+        }),
+      (err) => /** @type {any} */ (err).code === ERROR_CODES.VALIDATION_ERROR
+    );
+    assert.throws(
+      () =>
         validateCheckRequest({
           message: "ok",
           images: [

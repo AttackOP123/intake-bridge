@@ -2,6 +2,14 @@
 
 All notable changes to Intake Bridge are documented in this file.
 
+## [1.2.2] - 2026-12-08
+
+### Added & Hardened (Pass D Alignment & Pass E Security)
+
+- **Strict Override & Quick Mode Key Allowlisting (`src/app/check-request.js`, `docs/openapi.yaml`)**: Restricted `confirmedOverrides` and `quickMode` to explicitly allowlisted own keys (`400 VALIDATION_ERROR` on unknown fields, `__proto__`, `constructor`, or `prototype`).
+- **Desktop Intent-to-Action Bridge & Fake Medical History Preset (`web/index.html`, `web/js/app.js`)**: Added DOM-ordered two-column desktop layout (`>= 1080px`) and `[FAKE SAMPLE]` medical history preset routed through the real pipeline.
+- **Security & ReDoS Verification (`SECURITY.md`, `test/domain/rules.test.js`)**: Verified 4,000-char near-match ReDoS linearity (`< 25 ms`), full git history secret scan (`0` secrets), and `npm audit --audit-level=high` (`0` vulnerabilities).
+
 ## [1.2.1] - 2026-12-08
 
 ### Fixed (Pass B Correctness & Edge Cases)

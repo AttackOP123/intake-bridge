@@ -16,10 +16,30 @@ import { sanitizeText } from "../domain/rules.js";
 import { validateImagePayload } from "../infra/image-magic.js";
 
 const ALLOWED_FIELDS = new Set(INPUT_LIMITS.ALLOWED_REQUEST_FIELDS);
+const ALLOWED_OVERRIDE_FIELDS = new Set(INPUT_LIMITS.ALLOWED_OVERRIDE_FIELDS);
+const ALLOWED_QUICK_MODE_FIELDS = new Set(INPUT_LIMITS.ALLOWED_QUICK_MODE_FIELDS);
 const LANGUAGE_SET = new Set(SUPPORTED_LANGUAGES);
 const TRI_STATE_SET = new Set(TRI_STATES);
 const INCIDENT_SET = new Set(INCIDENT_TYPES);
 const PHOTO_OBS_SET = new Set(PHOTO_OBSERVATIONS);
+
+/**
+ * Assert an untrusted object contains only allowlisted own keys.
+ * Blocks __proto__, constructor, prototype, and unrecognised properties.
+ * @param {Record<string, unknown>} obj
+ * @param {Set<string>} allowed
+ * @param {string} fieldName
+ */
+function assertAllowedKeys(obj, allowed, fieldName) {
+  const unknown = Object.keys(obj).filter((k) => !allowed.has(k));
+  if (unknown.length > 0) {
+    throw new AppError(
+      ERROR_CODES.VALIDATION_ERROR,
+      400,
+      `Invalid ${fieldName} fields: ${unknown.join(", ")}.`
+    );
+  }
+}
 
 /**
  * Validate quickMode tri-state fields when provided.
@@ -34,16 +54,18 @@ function parseQuickMode(raw) {
     throw new AppError(ERROR_CODES.VALIDATION_ERROR, 400, "quickMode must be an object.");
   }
   const obj = /** @type {Record<string, unknown>} */ (raw);
+  assertAllowedKeys(obj, ALLOWED_QUICK_MODE_FIELDS, "quickMode");
   /** @type {import("../domain/types.js").QuickModeAnswers} */
   const out = {};
   for (const key of /** @type {const} */ (["breathing", "awake", "heavyBleeding"])) {
     const val = obj[key];
-    if (val !== undefined) {
-      if (!TRI_STATE_SET.has(/** @type {any} */ (val))) {
-        throw new AppError(ERROR_CODES.VALIDATION_ERROR, 400, `Invalid quickMode.${key} value.`);
-      }
-      out[key] = /** @type {import("../domain/types.js").TriState} */ (val);
+    if (val === undefined) {
+      continue;
     }
+    if (!TRI_STATE_SET.has(/** @type {any} */ (val))) {
+      throw new AppError(ERROR_CODES.VALIDATION_ERROR, 400, `Invalid quickMode.${key} value.`);
+    }
+    out[key] = /** @type {import("../domain/types.js").TriState} */ (val);
   }
   if (typeof obj.peopleHurt === "string") {
     out.peopleHurt = sanitizeText(obj.peopleHurt, 40);
@@ -86,10 +108,12 @@ function parseConfirmedOverrides(raw) {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
     throw new AppError(ERROR_CODES.VALIDATION_ERROR, 400, "confirmedOverrides must be an object.");
   }
+  const obj = /** @type {Record<string, unknown>} */ (raw);
+  assertAllowedKeys(obj, ALLOWED_OVERRIDE_FIELDS, "confirmedOverrides");
   /** @type {Record<string, string>} */
   const out = {};
-  for (const [key, val] of Object.entries(/** @type {Record<string, unknown>} */ (raw))) {
-    out[key] = validateOverrideEntry(key, val);
+  for (const key of Object.keys(obj)) {
+    out[key] = validateOverrideEntry(key, obj[key]);
   }
   return out;
 }

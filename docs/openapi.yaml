@@ -109,6 +109,21 @@ components:
           enum: [en, hi, mr]
         quickMode:
           type: object
+          additionalProperties: false
+          properties:
+            breathing:
+              type: string
+              enum: [yes, no, unknown]
+            awake:
+              type: string
+              enum: [yes, no, unknown]
+            heavyBleeding:
+              type: string
+              enum: [yes, no, unknown]
+            peopleHurt:
+              type: string
+            location:
+              type: string
         images:
           type: array
           maxItems: 2
@@ -123,6 +138,25 @@ components:
                 type: string
         confirmedOverrides:
           type: object
+          additionalProperties: false
+          properties:
+            incidentType:
+              type: string
+            locationText:
+              type: string
+            peopleAffected:
+              type: string
+            patientAgeGroup:
+              type: string
+            conscious:
+              type: string
+              enum: [yes, no, unknown]
+            breathing:
+              type: string
+              enum: [yes, no, unknown]
+            bleeding:
+              type: string
+              enum: [yes, no, unknown]
         confirmedPhotoObservations:
           type: array
           items:
