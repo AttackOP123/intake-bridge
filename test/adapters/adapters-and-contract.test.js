@@ -1,6 +1,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import {
@@ -106,7 +107,9 @@ describe("HTTP adapters, headers, and OpenAPI contract", () => {
   });
 
   it("serves Cloud Run Node HTTP server endpoints cleanly", async () => {
-    const { server } = createAppServer({ envMap: {} });
+    const tempDist = mkdtempSync(path.join(tmpdir(), "ib-dist-"));
+    writeFileSync(path.join(tempDist, "index.html"), "<!doctype html><h1>Intake Bridge</h1>");
+    const { server } = createAppServer({ envMap: {}, distDir: tempDist });
     await new Promise((resolve) => server.listen(0, "127.0.0.1", () => resolve(undefined)));
     try {
       const addr = /** @type {import("node:net").AddressInfo} */ (server.address());
@@ -131,6 +134,7 @@ describe("HTTP adapters, headers, and OpenAPI contract", () => {
       assert.equal(staticRes.headers.get("cache-control"), "no-cache");
     } finally {
       await new Promise((resolve) => server.close(() => resolve(undefined)));
+      rmSync(tempDist, { recursive: true, force: true });
     }
   });
 
