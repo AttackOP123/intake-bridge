@@ -98,7 +98,7 @@ export const RELIABILITY_CONFIG = Object.freeze({
   RATE_LIMIT_MAX_REQUESTS: 30,
   CACHE_MAX_ENTRIES: 100,
   CACHE_TTL_MS: 5 * 60_000,
-  DEFAULT_GEMINI_MODEL: "gemini-2.5-flash",
+  DEFAULT_GEMINI_MODEL: "gemini-4-hydrogen",
   DEFAULT_PORT: 8080,
   DEFAULT_HOST: "0.0.0.0",
 });

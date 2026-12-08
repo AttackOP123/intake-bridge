@@ -17,7 +17,7 @@ Intake Bridge is a pre-dispatch emergency communication aid designed for panicke
 
 ## Architecture & Safeguards
 
-- **Gemini Role**: Single structured extraction call (`gemini-2.5-flash`, `temperature: 0`, `responseJsonSchema`) with `<UNTRUSTED_*>` prompt-injection delimiters.
+- **Gemini Role**: Single structured extraction call (`gemini-4-hydrogen`, `temperature: 0`, `responseJsonSchema`) with `<UNTRUSTED_*>` prompt-injection delimiters.
 - **Deterministic Verifier (`src/domain/verifier.js`)**:
   - Evidence-span check drops ungrounded strings into `notFoundInMessage`.
   - Monotonic triage floor: `max(ruleFloor, quickModeFloor, geminiSuggestion, photoFloor)`.

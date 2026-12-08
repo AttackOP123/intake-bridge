@@ -64,7 +64,7 @@ describe("loadServerConfig", () => {
   it("accepts valid defaults and rejects invalid PORT or LOG_LEVEL", () => {
     const cfg = loadServerConfig({});
     assert.equal(cfg.port, 8080);
-    assert.equal(cfg.geminiModel, "gemini-2.5-flash");
+    assert.equal(cfg.geminiModel, "gemini-4-hydrogen");
     assert.throws(
       () => loadServerConfig({ PORT: "99999" }),
       (err) => /** @type {any} */ (err).code === ERROR_CODES.CONFIG_ERROR

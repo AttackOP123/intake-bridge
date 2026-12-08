@@ -51,7 +51,7 @@ To enable Gemini multimodal extraction, set `GEMINI_API_KEY` in your environment
 | Problem Statement Requirement                     | Intake Bridge Implementation                                                                                                                                                                                                                                                |
 | :------------------------------------------------ | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Accept messy real-world input                     | Text box (any language/Hinglish/Devanagari), optional medical notes, Web Speech dictation ([web/js/voice.js](./web/js/voice.js)), up to 2 scene photos ([web/js/photos.js](./web/js/photos.js)), 5-button Quick Mode ([web/js/quick-mode-ui.js](./web/js/quick-mode-ui.js)) |
-| Use Gemini for structured output                  | Single `gemini-2.5-flash` call with `temperature: 0` & `responseJsonSchema` ([src/infra/gemini-client.js](./src/infra/gemini-client.js))                                                                                                                                    |
+| Use Gemini for structured output                  | Single `gemini-4-hydrogen` call with `temperature: 0` & `responseJsonSchema` ([src/infra/gemini-client.js](./src/infra/gemini-client.js))                                                                                                                                   |
 | Verify output before suggesting action            | Evidence-span check, enum/schema check, monotonic triage floor, contradiction & photo confirmation gates ([src/domain/verifier.js](./src/domain/verifier.js))                                                                                                               |
 | Clear, verified life-saving actions               | Verified incident form, dispatcher script, official `data/guidance.json` "Do / Do NOT" checklists (`en`/`hi`/`mr`), one-page paramedic handover ([src/domain/report.js](./src/domain/report.js))                                                                            |
 | Easy to use, accessible, secure & Cloud Run ready | WCAG 2.2 AA UI, offline PWA ([web/sw.js](./web/sw.js)), strict CSP, [Dockerfile](./Dockerfile) & [adapters/cloudrun/server.mjs](./adapters/cloudrun/server.mjs)                                                                                                             |
@@ -94,12 +94,12 @@ Deep dive: [docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md), [docs/CODEMAP.md](./d
 
 ## Environment Variables & API
 
-| Variable         |     Required      | Default            | Purpose                                                            |
-| :--------------- | :---------------: | :----------------- | :----------------------------------------------------------------- |
-| `GEMINI_API_KEY` | No (AI mode only) | `""`               | Server-side Gemini key; if unset, routes safely to rules-only mode |
-| `GEMINI_MODEL`   |        No         | `gemini-2.5-flash` | Configurable Gemini multimodal model ID                            |
-| `PORT`           |        No         | `8080`             | Cloud Run HTTP listen port (`1–65535`)                             |
-| `HOST`           |        No         | `0.0.0.0`          | Cloud Run HTTP bind host                                           |
+| Variable         |     Required      | Default             | Purpose                                                            |
+| :--------------- | :---------------: | :------------------ | :----------------------------------------------------------------- |
+| `GEMINI_API_KEY` | No (AI mode only) | `""`                | Server-side Gemini key; if unset, routes safely to rules-only mode |
+| `GEMINI_MODEL`   |        No         | `gemini-4-hydrogen` | Configurable Gemini multimodal model ID                            |
+| `PORT`           |        No         | `8080`              | Cloud Run HTTP listen port (`1–65535`)                             |
+| `HOST`           |        No         | `0.0.0.0`           | Cloud Run HTTP bind host                                           |
 
 | Endpoint         | Method | Purpose                                                               | Contract                                 |
 | :--------------- | :----: | :-------------------------------------------------------------------- | :--------------------------------------- |

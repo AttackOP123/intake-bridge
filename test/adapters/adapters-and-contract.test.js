@@ -16,7 +16,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", ".
 
 describe("HTTP adapters, headers, and OpenAPI contract", () => {
   it("returns health payload with X-Request-Id and strict security headers", async () => {
-    const runtime = createRuntime({ envMap: { GEMINI_MODEL: "gemini-2.5-flash" } });
+    const runtime = createRuntime({ envMap: { GEMINI_MODEL: "gemini-4-hydrogen" } });
     const res = handleWebHealthRequest(
       new Request("http://localhost/api/v1/health", { method: "GET" }),
       runtime

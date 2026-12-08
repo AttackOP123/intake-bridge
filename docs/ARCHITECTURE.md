@@ -10,7 +10,7 @@ flowchart LR
   Adapters --> App["Application (src/app/handle-check.js)"]
   App --> Domain["Pure Domain (rules, verifier, guidance, report)"]
   App --> Infra["Infra Ports (cache, rate-limiter, circuit-breaker, gemini-client)"]
-  Infra -->|"HTTPS JSON + inlineData"| Gemini["Gemini API (gemini-2.5-flash)"]
+  Infra -->|"HTTPS JSON + inlineData"| Gemini["Gemini API (gemini-4-hydrogen)"]
   Domain --> Data["Curated Data (data/guidance.json, data/i18n.json)"]
 ```
 
