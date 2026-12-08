@@ -86,7 +86,7 @@ function writeStorage(key, value) {
  *   lastClientErrorMeta: { kind: string, name: string, at: number } | null
  * }} */
 const state = {
-  ...createAppStoreState(readStorage("intake_bridge_theme")),
+  ...createAppStoreState(readStorage("intake_bridge_theme_v2")),
   timerIntervalId: 0,
   toastTimerId: 0,
   abortCtrl: null,
@@ -737,7 +737,7 @@ function setupHeaderControls() {
   });
   document.getElementById("theme-toggle-btn")?.addEventListener("click", () => {
     state.themePref = cycleThemePreference(state.themePref);
-    writeStorage("intake_bridge_theme", state.themePref);
+    writeStorage("intake_bridge_theme_v2", state.themePref);
     applyUiPreferences();
     announceStatus(`${formatThemeButtonLabel(state.themePref)}.`);
   });

@@ -6,7 +6,7 @@
 (() => {
   let pref = "dark";
   try {
-    const stored = window.localStorage.getItem("intake_bridge_theme");
+    const stored = window.localStorage.getItem("intake_bridge_theme_v2");
     if (stored === "dark" || stored === "light" || stored === "auto") {
       pref = stored;
     }

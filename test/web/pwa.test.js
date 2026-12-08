@@ -23,6 +23,7 @@ describe("PWA manifest and service worker", () => {
   it("caches static assets and explicitly skips /api/ routes in sw.js", () => {
     const swText = readFileSync(path.join(ROOT, "web", "sw.js"), "utf8");
     assert.ok(swText.includes('url.pathname.startsWith("/api/")'));
+    assert.ok(swText.includes('req.mode === "navigate"'));
     assert.ok(swText.includes("/offline.html"));
     assert.ok(swText.includes("/data/guidance.json"));
     assert.ok(swText.includes("__BUILD_HASH__"));

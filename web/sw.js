@@ -89,16 +89,24 @@ self.addEventListener("fetch", (event) => {
   if (url.origin !== self.location.origin || url.pathname.startsWith("/api/")) {
     return;
   }
+  if (req.mode === "navigate" || url.pathname === "/" || url.pathname === "/index.html") {
+    fetchEvent.respondWith(
+      fetch(req)
+        .then((res) => {
+          const copy = res.clone();
+          void caches.open(CACHE_VERSION).then((cache) => cache.put(req, copy));
+          return res;
+        })
+        .catch(() =>
+          caches
+            .match(req)
+            .then((hit) => hit ?? caches.match("/offline.html"))
+            .then((page) => page ?? Response.error())
+        )
+    );
+    return;
+  }
   fetchEvent.respondWith(
-    caches.match(req).then((cached) => {
-      if (cached) {
-        return cached;
-      }
-      return fetch(req).catch(() =>
-        req.mode === "navigate"
-          ? caches.match("/offline.html").then((page) => page ?? Response.error())
-          : Response.error()
-      );
-    })
+    caches.match(req).then((cached) => cached ?? fetch(req).catch(() => Response.error()))
   );
 });
