@@ -1,6 +1,6 @@
 /**
  * Zero-dependency build script producing fingerprinted static assets in dist/.
- * Copies web/, pure domain modules, and data/ with content-hashed CSS/JS assets.
+ * Copies web/, pure domain modules, and data/ with content-hashed CSS/token assets.
  * @module scripts/build
  */
 
@@ -32,10 +32,32 @@ function copyDir(src, dest) {
   cpSync(src, dest, { recursive: true });
 }
 
+/**
+ * Write fingerprinted CSS/token assets into dist/assets/ and return their filenames.
+ * @returns {{ tokensAsset: string, mainCssAsset: string, printCssAsset: string, combinedBuf: Buffer }}
+ */
+function buildFingerprintedCss() {
+  const tokensCss = readFileSync(path.join(WEB, "tokens.css"));
+  const mainCss = readFileSync(path.join(WEB, "styles", "main.css"));
+  const printCss = readFileSync(path.join(WEB, "styles", "print.css"));
+  const tokensAsset = `./assets/tokens.${shortHash(tokensCss)}.css`;
+  const mainCssAsset = `./assets/main.${shortHash(mainCss)}.css`;
+  const printCssAsset = `./assets/print.${shortHash(printCss)}.css`;
+
+  writeFileSync(path.join(DIST, tokensAsset), tokensCss);
+  writeFileSync(path.join(DIST, mainCssAsset), mainCss);
+  writeFileSync(path.join(DIST, printCssAsset), printCss);
+  return {
+    tokensAsset,
+    mainCssAsset,
+    printCssAsset,
+    combinedBuf: Buffer.concat([tokensCss, mainCss, printCss]),
+  };
+}
+
 function build() {
   rmSync(DIST, { recursive: true, force: true });
   mkdirSync(path.join(DIST, "assets"), { recursive: true });
-
   copyDir(path.join(ROOT, "src", "domain"), path.join(DIST, "domain"));
   copyDir(path.join(ROOT, "data"), path.join(DIST, "data"));
   copyDir(path.join(WEB, "js"), path.join(DIST, "js"));
@@ -44,23 +66,15 @@ function build() {
     copyDir(path.join(WEB, "icons"), path.join(DIST, "icons"));
   }
 
-  let indexHtml = readFileSync(path.join(WEB, "index.html"), "utf8");
-  const mainCss = readFileSync(path.join(WEB, "styles", "main.css"));
-  const printCss = readFileSync(path.join(WEB, "styles", "print.css"));
-  const mainCssHash = shortHash(mainCss);
-  const printCssHash = shortHash(printCss);
-
-  writeFileSync(path.join(DIST, "assets", `main.${mainCssHash}.css`), mainCss);
-  writeFileSync(path.join(DIST, "assets", `print.${printCssHash}.css`), printCss);
-
-  indexHtml = indexHtml
-    .replace("./styles/main.css", `./assets/main.${mainCssHash}.css`)
-    .replace("./styles/print.css", `./assets/print.${printCssHash}.css`);
+  const css = buildFingerprintedCss();
+  const indexHtml = readFileSync(path.join(WEB, "index.html"), "utf8")
+    .replace("./tokens.css", css.tokensAsset)
+    .replace("./styles/main.css", css.mainCssAsset)
+    .replace("./styles/print.css", css.printCssAsset);
 
   const buildHash = shortHash(
     Buffer.concat([
-      mainCss,
-      printCss,
+      css.combinedBuf,
       Buffer.from(indexHtml),
       readFileSync(path.join(WEB, "js", "app.js")),
     ])
@@ -68,22 +82,20 @@ function build() {
   writeFileSync(path.join(DIST, "index.html"), indexHtml);
   writeFileSync(path.join(DIST, "build-meta.json"), JSON.stringify({ buildHash }, null, 2));
 
-  for (const optionalFile of ["offline.html", "manifest.webmanifest", "sw.js"]) {
-    const srcPath = path.join(WEB, optionalFile);
-    try {
-      let content = readFileSync(srcPath, "utf8");
-      if (optionalFile === "sw.js") {
-        content = content
-          .replace("__BUILD_HASH__", buildHash)
-          .replace("__MAIN_CSS_ASSET__", `./assets/main.${mainCssHash}.css`)
-          .replace("__PRINT_CSS_ASSET__", `./assets/print.${printCssHash}.css`);
-      }
-      writeFileSync(path.join(DIST, optionalFile), content);
-    } catch {
-      // Optional P1 PWA files are skipped cleanly during P0.
-    }
-  }
-
+  const offlineHtml = readFileSync(path.join(WEB, "offline.html"), "utf8")
+    .replace("./tokens.css", css.tokensAsset)
+    .replace("./styles/main.css", css.mainCssAsset);
+  writeFileSync(path.join(DIST, "offline.html"), offlineHtml);
+  writeFileSync(
+    path.join(DIST, "manifest.webmanifest"),
+    readFileSync(path.join(WEB, "manifest.webmanifest"), "utf8")
+  );
+  const swJs = readFileSync(path.join(WEB, "sw.js"), "utf8")
+    .replace("__BUILD_HASH__", buildHash)
+    .replace("__TOKENS_CSS_ASSET__", css.tokensAsset)
+    .replace("__MAIN_CSS_ASSET__", css.mainCssAsset)
+    .replace("__PRINT_CSS_ASSET__", css.printCssAsset);
+  writeFileSync(path.join(DIST, "sw.js"), swJs);
   process.stdout.write(`Built dist/ successfully (buildHash=${buildHash}).\n`);
 }
 

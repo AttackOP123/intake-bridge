@@ -20,6 +20,17 @@
       "url": "https://www.nhs.uk/conditions/first-aid/cpr/",
       "last_reviewed": "2026-01-15"
     },
+    "cpr_rhythm": {
+      "bpm_min": 100,
+      "bpm_max": 120,
+      "target_bpm": 110,
+      "source": {
+        "name": "NHS Hands-Only CPR Guidelines (100 to 120 compressions per minute)",
+        "url": "https://www.nhs.uk/conditions/first-aid/cpr/",
+        "last_reviewed": "2026-01-15"
+      },
+      "needs_review": true
+    },
     "needs_review": true,
     "translations": {
       "hi": {

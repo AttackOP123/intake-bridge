@@ -1,6 +1,6 @@
 /**
  * Main browser controller for Intake Bridge.
- * Manages consent gate, API/offline check, P1 quick mode/voice/photos/PWA/reassess, and P2 i18n/share/location.
+ * Orchestrates consent, theme/motion preferences, stepper, timer, lazy enhancements, and check runs.
  * @module web/app
  */
 
@@ -9,10 +9,18 @@ import { indexGuidance } from "../domain/guidance.js";
 import { formatQuickModeSummary } from "../domain/quick-mode.js";
 import { buildCheckReport } from "../domain/report.js";
 import { scanRedFlags } from "../domain/rules.js";
+import {
+  cycleThemePreference,
+  formatThemeButtonLabel,
+  normalizeThemePreference,
+} from "../domain/theme-pref.js";
+import { formatElapsedClock } from "../domain/timer.js";
 import { verifyExtraction } from "../domain/verifier.js";
+import { createChecklistController } from "./checklist-ui.js";
 import { initQuickMode } from "./quick-mode-ui.js";
 import { initReassess } from "./reassess.js";
 import { renderReport } from "./render.js";
+import { createPipelineStepper } from "./stepper.js";
 
 const EXAMPLES = {
   unresponsive: {
@@ -35,42 +43,80 @@ const EXAMPLES = {
 
 /** @type {{
  *   offlineOnly: boolean,
+ *   guidanceEntries: import("../../src/domain/types.js").GuidanceEntry[] | null,
  *   guidanceIndex: Map<any, any> | null,
  *   i18nDict: Record<string, Record<string, string>> | null,
  *   language: import("../../src/domain/types.js").SupportedLanguage,
  *   lastReport: import("../../src/domain/types.js").CheckReport | null,
  *   sessionStartMs: number,
+ *   timerIntervalId: number,
  *   photoModule: { getImages: () => { mimeType: string, dataBase64: string }[], clearImages: () => void } | null,
  *   shareModule: { updateShareLinks: (report: any, loc: string) => void } | null,
+ *   cprModule: { syncVisibility: (spec: any) => void, stop: () => void } | null,
  *   confirmedPhotos: Set<string>,
- *   clientLocationLine: string
+ *   clientLocationLine: string,
+ *   themePref: import("../domain/theme-pref.js").ThemePreference
  * }} */
 const state = {
   offlineOnly: false,
+  guidanceEntries: null,
   guidanceIndex: null,
   i18nDict: null,
   language: "en",
   lastReport: null,
   sessionStartMs: Date.now(),
+  timerIntervalId: 0,
   photoModule: null,
   shareModule: null,
+  cprModule: null,
   confirmedPhotos: new Set(),
   clientLocationLine: "",
+  themePref: normalizeThemePreference(window.localStorage.getItem("intake_bridge_theme")),
 };
 
-/**
- * Announce a status message politely to screen readers and visible status bar.
- * @param {string} msg
- */
-function announceStatus(msg) {
+const announceStatus = (/** @type {string} */ msg) => {
   const el = document.getElementById("status-region");
   if (el) {
     el.textContent = msg;
   }
+};
+
+const stepper = createPipelineStepper(announceStatus);
+const checklistCtrl = createChecklistController(announceStatus);
+
+/**
+ * Show a brief non-blocking toast confirmation and announce it.
+ * @param {string} msg
+ */
+function showToast(msg) {
+  const toast = document.getElementById("toast-region");
+  if (!toast) {
+    return;
+  }
+  toast.textContent = msg;
+  toast.classList.remove("hidden");
+  announceStatus(msg);
+  window.setTimeout(() => toast.classList.add("hidden"), 2500);
 }
 
 /**
- * Load guidance.json once in the browser for local rules-only and Re-check runs.
+ * Start or reset the live elapsed timer feeding handover awareness.
+ */
+function startElapsedTimer() {
+  state.sessionStartMs = Date.now();
+  const valueEl = document.getElementById("elapsed-timer-value");
+  const update = () => {
+    if (valueEl) {
+      valueEl.textContent = formatElapsedClock(state.sessionStartMs, Date.now());
+    }
+  };
+  update();
+  window.clearInterval(state.timerIntervalId);
+  state.timerIntervalId = window.setInterval(update, 1000);
+}
+
+/**
+ * Load guidance.json once in the browser for local rules-only and CPR metadata.
  * @returns {Promise<Map<any, any>>}
  */
 async function ensureGuidanceIndex() {
@@ -78,14 +124,16 @@ async function ensureGuidanceIndex() {
     return state.guidanceIndex;
   }
   const res = await fetch("./data/guidance.json");
+  /** @type {import("../../src/domain/types.js").GuidanceEntry[]} */
   const entries = await res.json();
+  state.guidanceEntries = entries;
   const indexed = indexGuidance(entries);
   state.guidanceIndex = indexed;
   return indexed;
 }
 
 /**
- * Apply client-only approximate location line into script and share links.
+ * Attach client-only approximate location line into script.
  * @param {import("../../src/domain/types.js").CheckReport} report
  * @returns {import("../../src/domain/types.js").CheckReport}
  */
@@ -93,8 +141,7 @@ function attachClientLocation(report) {
   if (!state.clientLocationLine) {
     return report;
   }
-  const hasLine = report.dispatcherScript.some((l) => l.text === state.clientLocationLine);
-  if (hasLine) {
+  if (report.dispatcherScript.some((l) => l.text === state.clientLocationLine)) {
     return report;
   }
   return {
@@ -107,30 +154,63 @@ function attachClientLocation(report) {
 }
 
 /**
- * Display a report and refresh photo confirmation and share link controls.
+ * Lazy-load evidence highlights and conditional CPR helper when needed.
+ * @param {import("../../src/domain/types.js").CheckReport} report
+ * @param {string} rawMessage
+ */
+async function syncResultEnhancements(report, rawMessage) {
+  const { renderEvidenceHighlights } = await import("./highlights.js");
+  const matchedKeywords = scanRedFlags(rawMessage, "").matchedRules.flatMap(
+    (rule) => rule.matchedTerms
+  );
+  renderEvidenceHighlights(rawMessage, report.incidentForm, matchedKeywords);
+
+  const needsCpr = report.whyThisResult.guidanceSources.some(
+    (s) => s.id === "unresponsive_not_breathing"
+  );
+  if (!needsCpr) {
+    state.cprModule?.syncVisibility(null);
+    return;
+  }
+  await ensureGuidanceIndex();
+  const entry = state.guidanceEntries?.find((g) => g.id === "unresponsive_not_breathing");
+  if (!entry?.cpr_rhythm) {
+    return;
+  }
+  if (!state.cprModule) {
+    const mod = await import("./cpr-helper.js");
+    state.cprModule = mod.createCprController(announceStatus);
+  }
+  state.cprModule.syncVisibility(entry.cpr_rhythm);
+}
+
+/**
+ * Display a report and wire interactive photo, checklist, share, highlight, and CPR views.
  * @param {import("../../src/domain/types.js").CheckReport} report
  */
 function displayReport(report) {
   const enriched = attachClientLocation(report);
   state.lastReport = enriched;
   renderReport(enriched, {
+    setChecklistItems: (items) => checklistCtrl.setItems(items),
     onTogglePhoto: (obs, confirmed) => {
       if (confirmed) {
         state.confirmedPhotos.add(obs);
       } else {
         state.confirmedPhotos.delete(obs);
       }
-      if (!state.lastReport) {
-        return;
+      if (state.lastReport) {
+        displayReport({
+          ...state.lastReport,
+          photoConfirmations: state.lastReport.photoConfirmations.map((item) =>
+            item.observation === obs ? { ...item, confirmed } : item
+          ),
+        });
       }
-      displayReport({
-        ...state.lastReport,
-        photoConfirmations: state.lastReport.photoConfirmations.map((item) =>
-          item.observation === obs ? { ...item, confirmed } : item
-        ),
-      });
     },
   });
+  void syncResultEnhancements(enriched, readInputs().message);
+
   if (state.shareModule) {
     state.shareModule.updateShareLinks(enriched, state.clientLocationLine);
   } else {
@@ -194,11 +274,44 @@ function readInputs() {
 }
 
 /**
+ * Fetch /api/v1/check or fall back to local pure rules check.
+ * @param {string} message
+ * @param {string} medicalNotes
+ * @param {import("../../src/domain/types.js").QuickModeAnswers | undefined} quickMode
+ * @param {boolean} useAi
+ * @returns {Promise<import("../../src/domain/types.js").CheckReport>}
+ */
+async function executeCheckRequest(message, medicalNotes, quickMode, useAi) {
+  const images = state.photoModule?.getImages() ?? [];
+  stepper.advance("read", "rules");
+  if (!useAi) {
+    stepper.advance("rules", "verify");
+    return runLocalCheck({ message, medicalNotes, quickMode, mode: "offline" });
+  }
+  stepper.advance("rules", "ai");
+  const res = await fetch("/api/v1/check", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      message,
+      medicalNotes,
+      ...(quickMode ? { quickMode } : {}),
+      ...(images.length > 0 ? { images } : {}),
+      language: state.language,
+    }),
+  });
+  stepper.advance("ai", "verify");
+  return res.ok ? res.json() : runLocalCheck({ message, medicalNotes, quickMode, mode: "rules" });
+}
+
+/**
  * Execute intake check via server API or offline local rules depending on mode.
  * @param {import("../../src/domain/types.js").QuickModeAnswers} [quickMode]
+ * @param {string} [incidentHint]
  */
-async function submitCheck(quickMode) {
-  const { message, medicalNotes } = readInputs();
+async function submitCheck(quickMode, incidentHint) {
+  const inputs = readInputs();
+  const message = inputs.message || (incidentHint ? `${incidentHint}.` : "");
   if (!message.trim() && !quickMode) {
     announceStatus("Please describe what is happening or use Guided quick check.");
     document.getElementById("message-input")?.focus();
@@ -206,36 +319,24 @@ async function submitCheck(quickMode) {
   }
   const submitBtn = /** @type {HTMLButtonElement | null} */ (document.getElementById("submit-btn"));
   submitBtn?.setAttribute("aria-busy", "true");
-  announceStatus("Checking safety details...");
-  state.sessionStartMs = Date.now();
+  startElapsedTimer();
+  const useAi = !state.offlineOnly && navigator.onLine;
+  stepper.start(useAi);
 
   try {
-    const images = state.photoModule?.getImages() ?? [];
-    let report;
-    if (state.offlineOnly || !navigator.onLine) {
-      report = await runLocalCheck({ message, medicalNotes, quickMode, mode: "offline" });
-    } else {
-      const res = await fetch("/api/v1/check", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          message,
-          medicalNotes,
-          ...(quickMode ? { quickMode } : {}),
-          ...(images.length > 0 ? { images } : {}),
-          language: state.language,
-        }),
-      });
-      report = res.ok
-        ? await res.json()
-        : await runLocalCheck({ message, medicalNotes, quickMode, mode: "rules" });
-    }
+    const report = await executeCheckRequest(message, inputs.medicalNotes, quickMode, useAi);
+    stepper.advance("verify", "plan");
     displayReport(report);
-    announceStatus("Verified summary ready.");
+    stepper.finish();
   } catch {
-    const fallback = await runLocalCheck({ message, medicalNotes, quickMode, mode: "rules" });
+    const fallback = await runLocalCheck({
+      message,
+      medicalNotes: inputs.medicalNotes,
+      quickMode,
+      mode: "rules",
+    });
     displayReport(fallback);
-    announceStatus("Limited local check ready.");
+    stepper.finish();
   } finally {
     submitBtn?.removeAttribute("aria-busy");
   }
@@ -246,27 +347,17 @@ async function submitCheck(quickMode) {
  */
 async function runRecheck() {
   const { message, medicalNotes } = readInputs();
-  const typeEl = /** @type {HTMLSelectElement | null} */ (
-    document.getElementById("edit-incident-type")
-  );
-  const locEl = /** @type {HTMLInputElement | null} */ (document.getElementById("edit-location"));
-  const peopleEl = /** @type {HTMLInputElement | null} */ (document.getElementById("edit-people"));
-  const consciousEl = /** @type {HTMLSelectElement | null} */ (
-    document.getElementById("edit-conscious")
-  );
-  const breathingEl = /** @type {HTMLSelectElement | null} */ (
-    document.getElementById("edit-breathing")
-  );
-  const bleedingEl = /** @type {HTMLSelectElement | null} */ (
-    document.getElementById("edit-bleeding")
-  );
+  const readVal = (/** @type {string} */ id, /** @type {string} */ fallback) =>
+    /** @type {HTMLInputElement | HTMLSelectElement | null} */ (document.getElementById(id))
+      ?.value ?? fallback;
+
   const overrides = {
-    incidentType: typeEl?.value ?? "other",
-    locationText: locEl?.value ?? "",
-    peopleAffected: peopleEl?.value ?? "unknown",
-    conscious: consciousEl?.value ?? "unknown",
-    breathing: breathingEl?.value ?? "unknown",
-    bleeding: bleedingEl?.value ?? "unknown",
+    incidentType: readVal("edit-incident-type", "other"),
+    locationText: readVal("edit-location", ""),
+    peopleAffected: readVal("edit-people", "unknown"),
+    conscious: readVal("edit-conscious", "unknown"),
+    breathing: readVal("edit-breathing", "unknown"),
+    bleeding: readVal("edit-bleeding", "unknown"),
   };
   const report = await runLocalCheck({
     message: message || "Edited safety form check",
@@ -275,7 +366,7 @@ async function runRecheck() {
     mode: state.offlineOnly || !navigator.onLine ? "offline" : "rules",
   });
   displayReport(report);
-  announceStatus("Re-checked locally without AI.");
+  showToast("Re-checked locally without AI.");
 }
 
 /**
@@ -399,7 +490,7 @@ function setupExampleButtons(msgEl, notesEl, updateCounters) {
  * @param {HTMLTextAreaElement | null} msgEl
  * @param {() => void} updateCounters
  */
-function setupLazyMediaFeatures(msgEl, updateCounters) {
+function setupLazyMediaModules(msgEl, updateCounters) {
   if (msgEl && ("SpeechRecognition" in window || "webkitSpeechRecognition" in window)) {
     void import("./voice.js").then((mod) =>
       mod.initVoiceDictation({
@@ -434,7 +525,7 @@ function setupLazyMediaFeatures(msgEl, updateCounters) {
 }
 
 /**
- * Populate incident type selector and counters.
+ * Populate incident type selector, counters, and lazy media modules.
  */
 function setupInputsAndLazyFeatures() {
   const typeSelect = document.getElementById("edit-incident-type");
@@ -470,7 +561,52 @@ function setupInputsAndLazyFeatures() {
   msgEl?.addEventListener("input", debouncedCounters);
   notesEl?.addEventListener("input", debouncedCounters);
   setupExampleButtons(msgEl, notesEl, updateCounters);
-  setupLazyMediaFeatures(msgEl, updateCounters);
+  setupLazyMediaModules(msgEl, updateCounters);
+}
+
+/**
+ * Apply theme preference (auto/light/dark) and reduce-motion attribute.
+ */
+function applyUiPreferences() {
+  if (state.themePref === "auto") {
+    document.documentElement.removeAttribute("data-theme");
+  } else {
+    document.documentElement.setAttribute("data-theme", state.themePref);
+  }
+  const themeBtn = document.getElementById("theme-toggle-btn");
+  if (themeBtn) {
+    themeBtn.textContent = formatThemeButtonLabel(state.themePref);
+  }
+  const reduced = window.localStorage.getItem("intake_bridge_motion") === "reduced";
+  document.documentElement.setAttribute("data-reduced-motion", reduced ? "true" : "false");
+  document.getElementById("reduce-motion-btn")?.setAttribute("aria-pressed", String(reduced));
+}
+
+/**
+ * Initialize header controls (language, Auto/Light/Dark theme, Emergency mode, Reduce motion).
+ */
+function setupHeaderControls() {
+  applyUiPreferences();
+  document.getElementById("ui-lang-select")?.addEventListener("change", (ev) => {
+    const sel = /** @type {HTMLSelectElement} */ (ev.currentTarget);
+    void switchLanguage(sel.value);
+  });
+  document.getElementById("theme-toggle-btn")?.addEventListener("click", () => {
+    state.themePref = cycleThemePreference(state.themePref);
+    window.localStorage.setItem("intake_bridge_theme", state.themePref);
+    applyUiPreferences();
+  });
+  document.getElementById("emergency-mode-btn")?.addEventListener("click", (ev) => {
+    const btn = /** @type {HTMLButtonElement} */ (ev.currentTarget);
+    const active = document.documentElement.getAttribute("data-emergency") === "true";
+    document.documentElement.setAttribute("data-emergency", active ? "false" : "true");
+    btn.setAttribute("aria-pressed", active ? "false" : "true");
+  });
+  document.getElementById("reduce-motion-btn")?.addEventListener("click", () => {
+    const active = document.documentElement.getAttribute("data-reduced-motion") === "true";
+    window.localStorage.setItem("intake_bridge_motion", active ? "full" : "reduced");
+    applyUiPreferences();
+  });
 }
 
 /**
@@ -501,29 +637,20 @@ function setupOfflinePwa() {
 }
 
 /**
- * Initialize Emergency mode, theme, and language controls.
+ * Copy dispatcher script and notify with accessible toast.
  */
-function setupHeaderControls() {
-  document.getElementById("ui-lang-select")?.addEventListener("change", (ev) => {
-    const sel = /** @type {HTMLSelectElement} */ (ev.currentTarget);
-    void switchLanguage(sel.value);
-  });
-  document.getElementById("emergency-mode-btn")?.addEventListener("click", (ev) => {
-    const btn = /** @type {HTMLButtonElement} */ (ev.currentTarget);
-    const active = document.documentElement.getAttribute("data-emergency") === "true";
-    document.documentElement.setAttribute("data-emergency", active ? "false" : "true");
-    btn.setAttribute("aria-pressed", active ? "false" : "true");
-  });
-  document.getElementById("theme-toggle-btn")?.addEventListener("click", (ev) => {
-    const btn = /** @type {HTMLButtonElement} */ (ev.currentTarget);
-    const dark = document.documentElement.getAttribute("data-theme") === "dark";
-    document.documentElement.setAttribute("data-theme", dark ? "light" : "dark");
-    btn.setAttribute("aria-pressed", dark ? "false" : "true");
-  });
+async function copyDispatcherScript() {
+  if (!state.lastReport || !navigator.clipboard) {
+    return;
+  }
+  await navigator.clipboard.writeText(
+    state.lastReport.dispatcherScript.map((l) => l.text).join("\n")
+  );
+  showToast("Dispatcher script copied.");
 }
 
 /**
- * Initialize form submission, copy, print, and read-aloud actions.
+ * Initialize form submission, copy, print, sticky bar, and read-aloud actions.
  */
 function setupActions() {
   setupHeaderControls();
@@ -533,20 +660,18 @@ function setupActions() {
   });
   document.getElementById("recheck-btn")?.addEventListener("click", () => void runRecheck());
   document.getElementById("print-handover-btn")?.addEventListener("click", () => window.print());
-  document.getElementById("copy-script-btn")?.addEventListener("click", async () => {
-    if (state.lastReport && navigator.clipboard) {
-      await navigator.clipboard.writeText(
-        state.lastReport.dispatcherScript.map((l) => l.text).join("\n")
-      );
-      announceStatus("Dispatcher script copied.");
-    }
+  document.getElementById("copy-script-btn")?.addEventListener("click", () => {
+    void copyDispatcherScript();
+  });
+  document.getElementById("sticky-copy-btn")?.addEventListener("click", () => {
+    void copyDispatcherScript();
   });
   document.getElementById("copy-handover-btn")?.addEventListener("click", async () => {
     if (state.lastReport && navigator.clipboard) {
       await navigator.clipboard.writeText(
         state.lastReport.handoverBrief.map((l) => l.text).join("\n")
       );
-      announceStatus("Handover brief copied.");
+      showToast("Handover brief copied.");
     }
   });
   const readBtn = document.getElementById("read-aloud-btn");
@@ -571,7 +696,10 @@ setupInputsAndLazyFeatures();
 setupConsentDialog();
 setupActions();
 setupOfflinePwa();
-initQuickMode({ onComplete: (answers) => void submitCheck(answers), announce: announceStatus });
+initQuickMode({
+  onComplete: (answers, incidentHint) => void submitCheck(answers, incidentHint),
+  announce: announceStatus,
+});
 initReassess({
   getLastReport: () => state.lastReport,
   ensureGuidanceIndex,

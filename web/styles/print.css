@@ -4,13 +4,15 @@
 }
 
 body {
-  background: #ffffff !important;
-  color: #000000 !important;
+  background: var(--bg) !important;
+  color: var(--text) !important;
   font-size: 11pt !important;
 }
 
 .site-header,
 .examples-row,
+.jump-nav,
+.mobile-action-bar,
 #intake-form,
 .btn,
 .site-footer,
@@ -20,7 +22,7 @@ dialog {
 
 .card,
 .triage-banner {
-  border: 1px solid #000000 !important;
+  border: 1px solid var(--border) !important;
   break-inside: avoid;
 }
 

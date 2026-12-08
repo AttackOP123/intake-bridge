@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#0f766e" />
+    <meta name="theme-color" content="#0E6B6B" />
     <meta
       name="description"
       content="Intake Bridge turns panicked emergency notes, speech, and photos into verified dispatch forms, triage levels, dispatcher scripts, official checklists, and paramedic handovers."
@@ -11,16 +11,148 @@
     <title>Intake Bridge — Emergency Intake &amp; Dispatch Helper</title>
     <link rel="manifest" href="./manifest.webmanifest" />
     <link rel="icon" href="./icons/icon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="./tokens.css" />
     <link rel="stylesheet" href="./styles/main.css" />
     <link rel="stylesheet" href="./styles/print.css" media="print" />
   </head>
   <body>
+    <svg class="hidden" aria-hidden="true">
+      <symbol
+        id="icon-cross"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2.2"
+      >
+        <path d="M12 4v16M4 12h16" stroke-linecap="round" />
+      </symbol>
+      <symbol
+        id="icon-phone"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+      >
+        <path
+          d="M22 16.92v3a2 2 0 0 1-2.18 2 19.8 19.8 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.12 4.18 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.12.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.58 2.81.7A2 2 0 0 1 22 16.92z"
+        />
+      </symbol>
+      <symbol
+        id="icon-alert"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+      >
+        <path
+          d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"
+        />
+        <path d="M12 9v4M12 17h.01" stroke-linecap="round" />
+      </symbol>
+      <symbol
+        id="icon-check"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2.2"
+      >
+        <circle cx="12" cy="12" r="9" />
+        <path d="m9 12 2 2 4-4" stroke-linecap="round" stroke-linejoin="round" />
+      </symbol>
+      <symbol id="icon-info" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <circle cx="12" cy="12" r="9" />
+        <path d="M12 16v-4M12 8h.01" stroke-linecap="round" />
+      </symbol>
+      <symbol
+        id="icon-spark"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+      >
+        <path d="m12 3 1.9 5.6L19.5 10.5l-5.6 1.9L12 18l-1.9-5.6-5.6-1.9 5.6-1.9Z" />
+      </symbol>
+      <symbol
+        id="icon-clipboard"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+      >
+        <rect x="6" y="4" width="12" height="16" rx="2" />
+        <path d="M9 4h6v3H9zM9 11h6M9 15h4" stroke-linecap="round" />
+      </symbol>
+      <symbol id="icon-car" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M3 13l2-5h14l2 5v6h-2v-2H5v2H3v-6z" />
+        <circle cx="7.5" cy="14" r="1" />
+        <circle cx="16.5" cy="14" r="1" />
+      </symbol>
+      <symbol
+        id="icon-flame"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+      >
+        <path d="M12 3c2 3 6 6 6 11a6 6 0 1 1-12 0c0-3 2-5 3-7 0 2 1 3 2 3 0-3 1-5 1-7z" />
+      </symbol>
+      <symbol id="icon-bug" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path
+          d="M7 16c0-4 2-6 5-6s5 2 5 6a5 5 0 0 1-10 0zM12 10V6m-4 2 2 2m6-2-2 2M5 13H3m18 0h-2"
+          stroke-linecap="round"
+        />
+      </symbol>
+      <symbol
+        id="icon-heart"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+      >
+        <path d="M12 20s-7-4.5-9-9a5 5 0 0 1 9-3 5 5 0 0 1 9 3c-2 4.5-9 9-9 9z" />
+      </symbol>
+      <symbol id="icon-wave" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path
+          d="M3 12c2-2 4-2 6 0s4 2 6 0 4-2 6 0M3 17c2-2 4-2 6 0s4 2 6 0 4-2 6 0"
+          stroke-linecap="round"
+        />
+      </symbol>
+      <symbol
+        id="icon-bandage"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+      >
+        <rect x="4" y="8" width="16" height="8" rx="4" transform="rotate(-30 12 12)" />
+        <path d="M10 11h.01M14 13h.01" stroke-linecap="round" />
+      </symbol>
+      <symbol
+        id="icon-flask"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+      >
+        <path
+          d="M9 3h6m-4 0v5l-5 9a2 2 0 0 0 1.7 3h8.6a2 2 0 0 0 1.7-3l-5-9V3"
+          stroke-linecap="round"
+        />
+      </symbol>
+      <symbol id="icon-help" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <circle cx="12" cy="12" r="9" />
+        <path d="M9.5 9a2.5 2.5 0 0 1 4.5 1.5c0 1.5-2 2-2 3.5M12 17h.01" stroke-linecap="round" />
+      </symbol>
+    </svg>
+
     <a class="skip-link" href="#main-content">Skip to main content</a>
 
     <header class="site-header">
       <div class="container header-inner">
         <div class="brand">
-          <span class="brand-mark" aria-hidden="true">+</span>
+          <span class="brand-mark" aria-hidden="true">
+            <svg class="icon icon-lg"><use href="#icon-cross" /></svg>
+          </span>
           <div>
             <h1>Intake Bridge</h1>
             <p class="subtitle">Clear emergency steps &amp; dispatch brief</p>
@@ -33,6 +165,7 @@
             <option value="hi">हिन्दी (Hindi)</option>
             <option value="mr">मराठी (Marathi)</option>
           </select>
+          <button type="button" id="theme-toggle-btn" class="btn btn-secondary">Theme: Auto</button>
           <button
             type="button"
             id="emergency-mode-btn"
@@ -43,11 +176,11 @@
           </button>
           <button
             type="button"
-            id="theme-toggle-btn"
+            id="reduce-motion-btn"
             class="btn btn-secondary"
             aria-pressed="false"
           >
-            Dark theme
+            Reduce motion
           </button>
         </div>
       </div>
@@ -55,34 +188,44 @@
 
     <main id="main-content" class="container">
       <section class="safety-bar" aria-label="Emergency disclaimer and direct call">
-        <p class="disclaimer-text" id="global-disclaimer">
-          This tool does not contact emergency services and is not medical advice.
-        </p>
+        <div class="disclaimer-bar">
+          <span id="global-disclaimer">
+            This tool does not contact emergency services and is not medical advice.
+          </span>
+          <span class="calm-reassurance">Help comes first. We will organise the rest.</span>
+        </div>
         <a
           id="top-call-112"
           class="call-banner"
           href="tel:112"
           aria-label="Call 112 or your local emergency number"
         >
-          <span aria-hidden="true">☎</span>
+          <svg class="icon icon-lg" aria-hidden="true"><use href="#icon-phone" /></svg>
           <span id="top-call-label">Call 112 (or your local emergency number)</span>
         </a>
       </section>
 
       <div id="offline-indicator" class="notice hidden" role="status" aria-live="polite">
-        You are offline — running local safety rules and cached first-aid guidance.
+        <svg class="icon" aria-hidden="true"><use href="#icon-alert" /></svg>
+        <span>You are offline — running local safety rules and cached first-aid guidance.</span>
       </div>
-      <div id="sw-update-banner" class="notice hidden" role="status" aria-live="polite">
+      <div id="sw-update-banner" class="notice notice-ok hidden" role="status" aria-live="polite">
+        <svg class="icon" aria-hidden="true"><use href="#icon-check" /></svg>
         <span>An updated version of Intake Bridge is available.</span>
         <button type="button" id="sw-reload-btn" class="btn btn-primary btn-sm">Reload</button>
       </div>
       <div id="mode-notice" class="notice hidden" role="status" aria-live="polite"></div>
 
-      <section class="card" aria-labelledby="quick-mode-heading">
+      <section class="card card-rail-teal" aria-labelledby="quick-mode-heading">
         <div class="section-head">
-          <div>
-            <h2 id="quick-mode-heading">Guided quick check (no typing needed)</h2>
-            <p class="subtitle">5 large-button safety questions — works completely offline.</p>
+          <div class="section-title-row">
+            <svg class="icon" aria-hidden="true"><use href="#icon-check" /></svg>
+            <div>
+              <h2 id="quick-mode-heading">Guided quick check (no typing needed)</h2>
+              <p class="subtitle">
+                Pick a situation tile or answer 5 large-button questions offline.
+              </p>
+            </div>
           </div>
           <button
             type="button"
@@ -94,6 +237,7 @@
             Start quick check
           </button>
         </div>
+        <div id="qm-incident-tiles" class="tile-grid" aria-label="Visual incident picker"></div>
         <div id="quick-mode-panel" class="quick-panel hidden">
           <p id="qm-progress" class="subtitle"></p>
           <h3 id="qm-prompt"></h3>
@@ -104,9 +248,12 @@
         </div>
       </section>
 
-      <section class="card" aria-labelledby="intake-heading">
+      <section class="card card-rail-info" aria-labelledby="intake-heading">
         <div class="section-head">
-          <h2 id="intake-heading">Tell us what happened</h2>
+          <div class="section-title-row">
+            <svg class="icon" aria-hidden="true"><use href="#icon-info" /></svg>
+            <h2 id="intake-heading">Tell us what happened</h2>
+          </div>
           <button type="button" id="consent-open-btn" class="btn btn-link">
             Privacy &amp; mode
           </button>
@@ -216,18 +363,85 @@
         <div id="status-region" class="status-region" role="status" aria-live="polite"></div>
       </section>
 
+      <section
+        id="pipeline-stepper-box"
+        class="card card-rail-info hidden"
+        aria-label="Check progress"
+      >
+        <ol id="pipeline-stepper-list" class="stepper-list"></ol>
+        <div id="results-skeleton" class="skeleton-card hidden" aria-hidden="true">
+          <div class="skeleton-line"></div>
+          <div class="skeleton-line"></div>
+          <div class="skeleton-line"></div>
+        </div>
+      </section>
+
       <section id="results-section" class="results hidden" aria-labelledby="results-heading">
-        <h2 id="results-heading" tabindex="-1">Verified Emergency Summary</h2>
+        <nav class="jump-nav" aria-label="Jump to section">
+          <a class="jump-pill" href="#top-call-112">
+            <span class="dot dot-urgent" aria-hidden="true"></span><span>Call</span>
+          </a>
+          <a class="jump-pill" href="#form-section">
+            <span class="dot dot-info" aria-hidden="true"></span><span>Form</span>
+          </a>
+          <a class="jump-pill" href="#checklist-section">
+            <span class="dot dot-verified" aria-hidden="true"></span><span>Checklist</span>
+          </a>
+          <a class="jump-pill" href="#handover-section">
+            <span class="dot dot-teal" aria-hidden="true"></span><span>Handover</span>
+          </a>
+          <a class="jump-pill" href="#followup-section">
+            <span class="dot dot-urgent" aria-hidden="true"></span><span>Missing info</span>
+          </a>
+        </nav>
+
+        <div class="section-head">
+          <h2 id="results-heading" tabindex="-1">Verified Emergency Summary</h2>
+          <span class="badge-tag tag-info" id="elapsed-timer-badge" aria-live="off">
+            Time since you started: <span id="elapsed-timer-value" class="key-fact">0:00</span>
+          </span>
+        </div>
 
         <div id="triage-banner" class="triage-banner"></div>
+        <div id="triage-meter" class="triage-meter" aria-label="Triage level meter"></div>
         <div id="contradictions-box" class="alert-box hidden"></div>
-        <section id="photo-confirm-box" class="card hidden" aria-labelledby="photo-confirm-heading">
-          <h3 id="photo-confirm-heading">Confirm photo observations</h3>
+
+        <section
+          id="photo-confirm-box"
+          class="card card-rail-ai hidden"
+          aria-labelledby="photo-confirm-heading"
+        >
+          <div class="section-title-row">
+            <svg class="icon" aria-hidden="true"><use href="#icon-spark" /></svg>
+            <h3 id="photo-confirm-heading">AI-derived photo observations (confirm)</h3>
+          </div>
           <div id="photo-confirm-list"></div>
         </section>
 
-        <section class="card" aria-labelledby="reassess-heading">
-          <h3 id="reassess-heading">Things changed? Reassess immediately</h3>
+        <section
+          id="evidence-box-wrapper"
+          class="card card-rail-verified hidden"
+          aria-labelledby="evidence-heading"
+        >
+          <div class="section-title-row">
+            <svg class="icon" aria-hidden="true"><use href="#icon-check" /></svg>
+            <h3 id="evidence-heading">What was understood from your message</h3>
+          </div>
+          <p id="evidence-message-box" class="evidence-box"></p>
+          <div class="evidence-legend">
+            <span class="ev-span ev-location">Location (solid)</span>
+            <span class="ev-span ev-symptoms">Symptoms (dashed)</span>
+            <span class="ev-span ev-people">People (dotted)</span>
+            <span class="ev-span ev-medicines">Notes (double)</span>
+            <span class="ev-span ev-hazards">Hazards (wavy)</span>
+          </div>
+        </section>
+
+        <section class="card card-rail-urgent" aria-labelledby="reassess-heading">
+          <div class="section-title-row">
+            <svg class="icon" aria-hidden="true"><use href="#icon-alert" /></svg>
+            <h3 id="reassess-heading">Things changed? Reassess immediately</h3>
+          </div>
           <div class="btn-row">
             <button
               type="button"
@@ -266,9 +480,12 @@
         </section>
 
         <div class="grid-two">
-          <section class="card" aria-labelledby="script-heading">
+          <section class="card card-rail-teal" aria-labelledby="script-heading">
             <div class="section-head">
-              <h3 id="script-heading">Read this to the dispatcher</h3>
+              <div class="section-title-row">
+                <svg class="icon" aria-hidden="true"><use href="#icon-clipboard" /></svg>
+                <h3 id="script-heading">Read this to the dispatcher</h3>
+              </div>
               <div class="btn-row">
                 <button type="button" id="read-aloud-btn" class="btn btn-secondary btn-sm">
                   Read aloud
@@ -281,9 +498,16 @@
             <ul id="dispatcher-script-list" class="provenance-list"></ul>
           </section>
 
-          <section class="card" aria-labelledby="followup-heading">
-            <h3 id="followup-heading">Quick follow-up questions</h3>
-            <ul id="followup-list" class="plain-list"></ul>
+          <section
+            id="followup-section"
+            class="card card-rail-urgent"
+            aria-labelledby="followup-heading"
+          >
+            <div class="section-title-row">
+              <svg class="icon" aria-hidden="true"><use href="#icon-alert" /></svg>
+              <h3 id="followup-heading">Quick follow-up questions</h3>
+            </div>
+            <ul id="followup-list" class="plain-list missing-highlight"></ul>
             <div id="not-found-box" class="sub-box hidden">
               <h4>Not found in your message (excluded)</h4>
               <ul id="not-found-list" class="plain-list"></ul>
@@ -292,19 +516,79 @@
         </div>
 
         <div class="grid-two">
-          <section id="checklist-section" class="card" aria-labelledby="checklist-heading">
-            <h3 id="checklist-heading">While you wait — Do</h3>
-            <ol id="checklist-items" class="step-list"></ol>
+          <section
+            id="checklist-section"
+            class="card card-rail-verified"
+            aria-labelledby="checklist-heading"
+          >
+            <div class="section-head">
+              <div class="section-title-row">
+                <svg class="icon" aria-hidden="true"><use href="#icon-check" /></svg>
+                <h3 id="checklist-heading">While you wait — Do</h3>
+              </div>
+              <div class="btn-row">
+                <span id="checklist-progress" class="badge-tag tag-verified">0 of 0 done</span>
+                <button
+                  type="button"
+                  id="checklist-focus-btn"
+                  class="btn btn-secondary btn-sm"
+                  aria-pressed="false"
+                >
+                  Focus mode
+                </button>
+              </div>
+            </div>
+            <ol id="checklist-items" class="checklist-interactive"></ol>
+            <div id="checklist-focus-nav" class="btn-row hidden">
+              <button type="button" id="checklist-prev-btn" class="btn btn-secondary btn-sm">
+                Back step
+              </button>
+              <button type="button" id="checklist-next-btn" class="btn btn-primary btn-sm">
+                Next step
+              </button>
+            </div>
+
+            <div id="cpr-helper-box" class="cpr-box hidden" aria-labelledby="cpr-helper-heading">
+              <div class="section-head">
+                <h4 id="cpr-helper-heading">Hands-only CPR rhythm helper</h4>
+                <button
+                  type="button"
+                  id="cpr-start-btn"
+                  class="btn btn-primary btn-sm"
+                  aria-pressed="false"
+                >
+                  Start rhythm helper
+                </button>
+              </div>
+              <p id="cpr-meta-text" class="field-hint"></p>
+              <div class="section-head">
+                <div id="cpr-beat-ring" class="cpr-beat-ring" aria-live="off">0</div>
+                <div>
+                  <label class="checkbox-label" for="cpr-sound-chk">
+                    <input id="cpr-sound-chk" type="checkbox" /> Sound cue (off by default)
+                  </label>
+                  <label class="checkbox-label" for="cpr-vibrate-chk">
+                    <input id="cpr-vibrate-chk" type="checkbox" /> Vibration cue (where supported)
+                  </label>
+                </div>
+              </div>
+            </div>
           </section>
 
-          <section id="donot-section" class="card danger-card" aria-labelledby="donot-heading">
-            <h3 id="donot-heading">Do NOT do</h3>
+          <section id="donot-section" class="card card-rail-urgent" aria-labelledby="donot-heading">
+            <div class="section-title-row">
+              <svg class="icon" aria-hidden="true"><use href="#icon-alert" /></svg>
+              <h3 id="donot-heading">Do NOT do</h3>
+            </div>
             <ul id="donot-items" class="step-list"></ul>
           </section>
         </div>
 
-        <section id="share-section" class="card" aria-labelledby="share-heading">
-          <h3 id="share-heading">Share summary (SMS / WhatsApp)</h3>
+        <section id="share-section" class="card card-rail-teal" aria-labelledby="share-heading">
+          <div class="section-title-row">
+            <svg class="icon" aria-hidden="true"><use href="#icon-clipboard" /></svg>
+            <h3 id="share-heading">Share summary (SMS / WhatsApp)</h3>
+          </div>
           <div class="field-group">
             <label class="checkbox-label" for="share-include-notes">
               <input id="share-include-notes" type="checkbox" />
@@ -325,14 +609,20 @@
           </div>
         </section>
 
-        <section class="card" aria-labelledby="why-heading">
-          <h3 id="why-heading">Why this result</h3>
+        <section class="card card-rail-info" aria-labelledby="why-heading">
+          <div class="section-title-row">
+            <svg class="icon" aria-hidden="true"><use href="#icon-info" /></svg>
+            <h3 id="why-heading">Why this result</h3>
+          </div>
           <div id="why-panel"></div>
         </section>
 
-        <section class="card" aria-labelledby="form-heading">
+        <section id="form-section" class="card card-rail-info" aria-labelledby="form-heading">
           <div class="section-head">
-            <h3 id="form-heading">Dispatch-ready incident form (editable)</h3>
+            <div class="section-title-row">
+              <svg class="icon" aria-hidden="true"><use href="#icon-info" /></svg>
+              <h3 id="form-heading">Dispatch-ready incident form (editable)</h3>
+            </div>
             <button type="button" id="recheck-btn" class="btn btn-primary btn-sm">
               Re-check (local, no AI)
             </button>
@@ -377,9 +667,16 @@
           </div>
         </section>
 
-        <section class="card print-handover" aria-labelledby="handover-heading">
+        <section
+          id="handover-section"
+          class="card card-rail-teal print-handover"
+          aria-labelledby="handover-heading"
+        >
           <div class="section-head">
-            <h3 id="handover-heading">One-page paramedic handover brief</h3>
+            <div class="section-title-row">
+              <svg class="icon" aria-hidden="true"><use href="#icon-clipboard" /></svg>
+              <h3 id="handover-heading">One-page paramedic handover brief</h3>
+            </div>
             <div class="btn-row">
               <button type="button" id="copy-handover-btn" class="btn btn-secondary btn-sm">
                 Copy handover
@@ -394,6 +691,14 @@
       </section>
     </main>
 
+    <div id="toast-region" class="toast-region hidden" role="status" aria-live="polite"></div>
+
+    <nav class="mobile-action-bar" aria-label="Quick emergency actions">
+      <a id="sticky-call-112" class="btn sticky-call" href="tel:112">Call 112</a>
+      <button type="button" id="sticky-copy-btn" class="btn btn-secondary">Copy script</button>
+      <a id="sticky-share-btn" class="btn btn-primary" href="#share-section">Share</a>
+    </nav>
+
     <footer class="site-footer container">
       <p>
         Intake Bridge — Zero tracking, nothing stored. Guidance data marked for clinical review;
@@ -403,13 +708,16 @@
 
     <dialog id="consent-dialog" aria-labelledby="consent-title">
       <div class="dialog-body">
-        <h2 id="consent-title">Before you start</h2>
+        <h2 id="consent-title" class="dialog-title">Before you start</h2>
         <p>
           To structure messy notes, Intake Bridge can send your text, medical notes, and optional
-          photos to the Gemini API over HTTPS. <strong>Nothing is stored</strong> on our servers.
+          photos to the Gemini API over HTTPS. <span class="key-fact">Nothing is stored</span> on
+          our servers.
         </p>
         <p>
-          <strong>This tool is not an emergency service and does not replace calling 112.</strong>
+          <span class="key-fact"
+            >This tool is not an emergency service and does not replace calling 112.</span
+          >
           Demo notice: do not enter real personal health information unless you are experiencing a
           real emergency.
         </p>

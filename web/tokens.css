@@ -1,0 +1,193 @@
+/**
+ * Single source of truth for Intake Bridge visual design tokens across Light, Dark,
+ * Auto, Emergency, High-Contrast, and Forced-Colors modes.
+ */
+
+:root {
+  color-scheme: light dark;
+
+  /* Light theme — warm skin-tone cream */
+  --bg: #f6e7da;
+  --surface: #fcf2e8;
+  --surface-alt: #eedbca;
+  --text: #2a2018;
+  --muted: #5a4838;
+  --border: #8b735e;
+
+  --critical: #b3261e;
+  --critical-tint: #fbdad6;
+  --critical-on-solid: #fcf2e8;
+
+  --urgent: #8f4a00;
+  --urgent-tint: #fbe3c4;
+  --missing-bg: #ffe3a3;
+  --missing-text: #2a2018;
+
+  --info: #1d5fa6;
+  --info-tint: #d9e7f8;
+
+  --verified: #1d6a39;
+  --verified-tint: #d7eedd;
+
+  --ai: #5a3e9e;
+  --ai-tint: #e6dff7;
+
+  --teal: #0e6b6b;
+  --teal-on-solid: #fcf2e8;
+
+  --focus: #0b57d0;
+  --backdrop: color-mix(in srgb, #2a2018 58%, transparent);
+  --shadow-color: color-mix(in srgb, #2a2018 14%, transparent);
+
+  /* Typography & Devanagari-capable system stacks */
+  --font-sans:
+    system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans Devanagari", "Kohinoor Devanagari",
+    "Nirmala UI", sans-serif;
+  --font-mono: ui-monospace, "Cascadia Code", Consolas, monospace;
+
+  --text-sm: clamp(0.84rem, 0.8rem + 0.2vw, 0.92rem);
+  --text-base: clamp(0.98rem, 0.94rem + 0.25vw, 1.06rem);
+  --text-lg: clamp(1.1rem, 1.04rem + 0.35vw, 1.25rem);
+  --text-xl: clamp(1.25rem, 1.15rem + 0.55vw, 1.5rem);
+  --text-2xl: clamp(1.4rem, 1.25rem + 0.75vw, 1.75rem);
+
+  --line-height-base: 1.5;
+  --line-height-indic: 1.6;
+  --font-scale: 1;
+
+  /* Spacing, radii, borders, elevation, motion */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-pill: 999px;
+
+  --border-width: 2px;
+  --rail-width: 5px;
+  --shadow-sm: 0 2px 6px var(--shadow-color);
+  --shadow-md: 0 6px 18px var(--shadow-color);
+
+  --duration-fast: 150ms;
+  --duration-base: 220ms;
+  --duration-pulse: 1400ms;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #2b303a;
+  --surface: #363c48;
+  --surface-alt: #414856;
+  --text: #f2eee7;
+  --muted: #c9c3b9;
+  --border: #8891a0;
+
+  --critical: #ff9f98;
+  --critical-tint: #4f2e31;
+  --critical-on-solid: #2b303a;
+
+  --urgent: #ffc571;
+  --urgent-tint: #4b3a1f;
+  --missing-bg: #5a4a1e;
+  --missing-text: #f2eee7;
+
+  --info: #92bfff;
+  --info-tint: #2c405e;
+
+  --verified: #92dba8;
+  --verified-tint: #2a4636;
+
+  --ai: #c6b5ff;
+  --ai-tint: #40386b;
+
+  --teal: #74d8d2;
+  --teal-on-solid: #2b303a;
+
+  --focus: #a8c7fa;
+  --backdrop: color-mix(in srgb, #2b303a 76%, transparent);
+  --shadow-color: color-mix(in srgb, #2b303a 42%, transparent);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #2b303a;
+    --surface: #363c48;
+    --surface-alt: #414856;
+    --text: #f2eee7;
+    --muted: #c9c3b9;
+    --border: #8891a0;
+
+    --critical: #ff9f98;
+    --critical-tint: #4f2e31;
+    --critical-on-solid: #2b303a;
+
+    --urgent: #ffc571;
+    --urgent-tint: #4b3a1f;
+    --missing-bg: #5a4a1e;
+    --missing-text: #f2eee7;
+
+    --info: #92bfff;
+    --info-tint: #2c405e;
+
+    --verified: #92dba8;
+    --verified-tint: #2a4636;
+
+    --ai: #c6b5ff;
+    --ai-tint: #40386b;
+
+    --teal: #74d8d2;
+    --teal-on-solid: #2b303a;
+
+    --focus: #a8c7fa;
+    --backdrop: color-mix(in srgb, #2b303a 76%, transparent);
+    --shadow-color: color-mix(in srgb, #2b303a 42%, transparent);
+  }
+}
+
+:root[data-emergency="true"] {
+  --font-scale: 1.2;
+  --border-width: 3px;
+  --rail-width: 7px;
+}
+
+@media (prefers-contrast: more) {
+  :root {
+    --border: var(--text);
+    --muted: var(--text);
+    --border-width: 3px;
+  }
+}
+
+@media (forced-colors: active) {
+  :root,
+  :root[data-theme="dark"] {
+    --bg: Canvas;
+    --surface: Canvas;
+    --surface-alt: Canvas;
+    --text: CanvasText;
+    --muted: CanvasText;
+    --border: CanvasText;
+    --critical: Highlight;
+    --critical-tint: Canvas;
+    --critical-on-solid: HighlightText;
+    --urgent: Highlight;
+    --urgent-tint: Canvas;
+    --missing-bg: Highlight;
+    --missing-text: HighlightText;
+    --info: LinkText;
+    --info-tint: Canvas;
+    --verified: LinkText;
+    --verified-tint: Canvas;
+    --ai: LinkText;
+    --ai-tint: Canvas;
+    --teal: ButtonFace;
+    --teal-on-solid: ButtonText;
+    --focus: Highlight;
+  }
+}

@@ -33,8 +33,8 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Lint and format check
-        run: npm run lint && npm run format:check
+      - name: Lint, design lint, contrast, and format check
+        run: npm run lint && npm run lint:design && npm run contrast && npm run format:check
 
       - name: Typecheck
         run: npm run typecheck

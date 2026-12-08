@@ -4,39 +4,22 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Offline — Intake Bridge</title>
-    <style>
-      body {
-        font-family:
-          system-ui,
-          -apple-system,
-          sans-serif;
-        margin: 2rem auto;
-        max-width: 600px;
-        padding: 0 1rem;
-        line-height: 1.5;
-        color: #0f172a;
-        background: #fafaf8;
-      }
-      .call {
-        display: inline-block;
-        padding: 0.9rem 1.2rem;
-        background: #b91c1c;
-        color: #ffffff;
-        font-weight: 800;
-        text-decoration: none;
-        border-radius: 8px;
-      }
-    </style>
+    <link rel="stylesheet" href="./tokens.css" />
+    <link rel="stylesheet" href="./styles/main.css" />
   </head>
   <body>
-    <h1>You are offline</h1>
-    <p>
-      This tool does not contact emergency services and is not medical advice. If someone is in
-      danger, call emergency services immediately.
-    </p>
-    <p><a class="call" href="tel:112">Call 112 (or your local emergency number)</a></p>
-    <p>
-      <a href="/">Return to Intake Bridge offline safety checks</a>
-    </p>
+    <main class="container offline-page">
+      <section class="card card-rail-urgent" aria-labelledby="offline-title">
+        <h1 id="offline-title">You are offline</h1>
+        <p>
+          This tool does not contact emergency services and is not medical advice. If someone is in
+          danger, call emergency services immediately.
+        </p>
+        <div class="btn-row">
+          <a class="call-banner" href="tel:112">Call 112 (or your local emergency number)</a>
+          <a class="btn btn-primary" href="/">Return to offline safety checks</a>
+        </div>
+      </section>
+    </main>
   </body>
 </html>

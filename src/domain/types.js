@@ -108,6 +108,15 @@
  */
 
 /**
+ * @typedef {Object} CprRhythmSpec
+ * @property {number} bpm_min
+ * @property {number} bpm_max
+ * @property {number} target_bpm
+ * @property {GuidanceSource} source
+ * @property {boolean} needs_review
+ */
+
+/**
  * @typedef {Object} GuidanceEntry
  * @property {string} id
  * @property {string} title
@@ -116,6 +125,7 @@
  * @property {string[]} steps
  * @property {string[]} do_not
  * @property {GuidanceSource} source
+ * @property {CprRhythmSpec} [cpr_rhythm]
  * @property {boolean} needs_review
  * @property {{ hi: GuidanceTranslation, mr: GuidanceTranslation }} translations
  */

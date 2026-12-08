@@ -1,10 +1,110 @@
 /**
- * Accessible Guided Quick Mode UI: one calm question per screen with large buttons.
+ * Accessible Guided Quick Mode UI with visual incident-type tiles and large buttons.
  * Operates with zero typing and zero AI, feeding answers to the verifier.
  * @module web/quick-mode-ui
  */
 
 import { QUICK_QUESTIONS } from "../domain/quick-mode.js";
+
+/** @type {readonly { id: string, label: string, icon: string, tone: string, summary: string }[]} */
+const INCIDENT_TILES = Object.freeze([
+  {
+    id: "road",
+    label: "Road accident",
+    icon: "icon-car",
+    tone: "tile-info",
+    summary: "Road accident",
+  },
+  {
+    id: "fire",
+    label: "Fire / smoke",
+    icon: "icon-flame",
+    tone: "tile-urgent",
+    summary: "Fire or smoke",
+  },
+  {
+    id: "snake",
+    label: "Snake / bite",
+    icon: "icon-bug",
+    tone: "tile-urgent",
+    summary: "Snakebite",
+  },
+  {
+    id: "heart",
+    label: "Heart / breathing",
+    icon: "icon-heart",
+    tone: "tile-urgent",
+    summary: "Chest pain or breathing issue",
+  },
+  {
+    id: "water",
+    label: "Water / flood",
+    icon: "icon-wave",
+    tone: "tile-info",
+    summary: "Drowning or floodwater",
+  },
+  {
+    id: "injury",
+    label: "Injury / cut",
+    icon: "icon-bandage",
+    tone: "tile-verified",
+    summary: "Injury or bleeding",
+  },
+  {
+    id: "poison",
+    label: "Poisoning",
+    icon: "icon-flask",
+    tone: "tile-ai",
+    summary: "Suspected poisoning",
+  },
+  {
+    id: "other",
+    label: "Other",
+    icon: "icon-help",
+    tone: "tile-info",
+    summary: "Emergency help needed",
+  },
+]);
+
+/**
+ * Create an inline SVG sprite reference icon.
+ * @param {string} symbolId
+ * @returns {SVGSVGElement}
+ */
+function makeSvgIcon(symbolId) {
+  const ns = "http://www.w3.org/2000/svg";
+  const svg = /** @type {SVGSVGElement} */ (document.createElementNS(ns, "svg"));
+  svg.setAttribute("class", "icon icon-lg");
+  svg.setAttribute("aria-hidden", "true");
+  const use = document.createElementNS(ns, "use");
+  use.setAttribute("href", `#${symbolId}`);
+  svg.append(use);
+  return svg;
+}
+
+/**
+ * Render the 8 visual incident-type picker tiles (usable without reading).
+ * @param {(summary: string) => void} onSelectTile
+ */
+function renderIncidentTiles(onSelectTile) {
+  const grid = document.getElementById("qm-incident-tiles");
+  if (!grid) {
+    return;
+  }
+  while (grid.firstChild) {
+    grid.removeChild(grid.firstChild);
+  }
+  for (const tile of INCIDENT_TILES) {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = `incident-tile ${tile.tone}`;
+    const label = document.createElement("span");
+    label.textContent = tile.label;
+    btn.append(makeSvgIcon(tile.icon), label);
+    btn.addEventListener("click", () => onSelectTile(tile.summary));
+    grid.append(btn);
+  }
+}
 
 /**
  * Render large option buttons inside optionsEl.
@@ -115,57 +215,92 @@ function storeQuickAnswer(answers, id, value) {
 }
 
 /**
- * Initialize the 5-step Guided Quick Mode panel.
+ * Wire toggle, back, and incident tile listeners for Quick Mode.
+ * @param {Object} args
+ * @param {HTMLElement} args.toggleBtn
+ * @param {HTMLElement} args.panel
+ * @param {() => void} args.openQuickPanel
+ * @param {() => void} args.stepBack
+ * @param {(summary: string) => void} args.onTile
+ */
+function bindQuickModeControls({ toggleBtn, panel, openQuickPanel, stepBack, onTile }) {
+  renderIncidentTiles(onTile);
+  toggleBtn.addEventListener("click", () => {
+    const open = !panel.classList.contains("hidden");
+    if (open) {
+      panel.classList.add("hidden");
+      toggleBtn.setAttribute("aria-expanded", "false");
+    } else {
+      openQuickPanel();
+    }
+  });
+  document.getElementById("qm-back-btn")?.addEventListener("click", stepBack);
+}
+
+/**
+ * Draw the active quick-mode question using cached DOM nodes.
+ * @param {number} stepIndex
+ * @param {(val: string) => void} onPick
+ * @param {(msg: string) => void} announce
+ */
+function renderQuickStepById(stepIndex, onPick, announce) {
+  const promptEl = document.getElementById("qm-prompt");
+  const progressEl = document.getElementById("qm-progress");
+  const optionsEl = document.getElementById("qm-options");
+  const backBtn = /** @type {HTMLButtonElement | null} */ (document.getElementById("qm-back-btn"));
+  if (promptEl && progressEl && optionsEl && backBtn) {
+    drawQuestionStep({ stepIndex, progressEl, promptEl, optionsEl, backBtn, onPick, announce });
+  }
+}
+
+/**
+ * Initialize the 5-step Guided Quick Mode panel and visual incident picker.
  * @param {Object} opts
- * @param {(answers: import("../../src/domain/types.js").QuickModeAnswers) => void} opts.onComplete
+ * @param {(answers: import("../../src/domain/types.js").QuickModeAnswers, incidentHint?: string) => void} opts.onComplete
  * @param {(msg: string) => void} opts.announce
  */
 export function initQuickMode({ onComplete, announce }) {
   const toggleBtn = document.getElementById("quick-mode-toggle-btn");
   const panel = document.getElementById("quick-mode-panel");
-  const promptEl = document.getElementById("qm-prompt");
-  const progressEl = document.getElementById("qm-progress");
-  const optionsEl = document.getElementById("qm-options");
-  const backBtn = /** @type {HTMLButtonElement | null} */ (document.getElementById("qm-back-btn"));
-  if (!toggleBtn || !panel || !promptEl || !progressEl || !optionsEl || !backBtn) {
+  if (!toggleBtn || !panel) {
     return;
   }
-  let stepIndex = 0;
+  const state = { stepIndex: 0, incidentHint: "" };
   /** @type {import("../../src/domain/types.js").QuickModeAnswers} */
   const answers = {};
-  const render = () =>
-    drawQuestionStep({
-      stepIndex,
-      progressEl,
-      promptEl,
-      optionsEl,
-      backBtn,
-      onPick: (value) => {
-        storeQuickAnswer(answers, QUICK_QUESTIONS[stepIndex].id, value);
-        if (stepIndex + 1 < QUICK_QUESTIONS.length) {
-          stepIndex += 1;
-          render();
-          return;
-        }
-        panel.classList.add("hidden");
-        toggleBtn.setAttribute("aria-expanded", "false");
-        onComplete({ ...answers });
-      },
-      announce,
-    });
-  toggleBtn.addEventListener("click", () => {
-    const open = !panel.classList.contains("hidden");
-    panel.classList.toggle("hidden", open);
-    toggleBtn.setAttribute("aria-expanded", open ? "false" : "true");
-    if (!open) {
-      stepIndex = 0;
-      render();
+  const onPick = (/** @type {string} */ value) => {
+    storeQuickAnswer(answers, QUICK_QUESTIONS[state.stepIndex].id, value);
+    if (state.stepIndex + 1 < QUICK_QUESTIONS.length) {
+      state.stepIndex += 1;
+      renderQuickStepById(state.stepIndex, onPick, announce);
+      return;
     }
-  });
-  backBtn.addEventListener("click", () => {
-    if (stepIndex > 0) {
-      stepIndex -= 1;
-      render();
-    }
+    panel.classList.add("hidden");
+    toggleBtn.setAttribute("aria-expanded", "false");
+    onComplete({ ...answers }, state.incidentHint);
+  };
+  const openQuickPanel = () => {
+    panel.classList.remove("hidden");
+    toggleBtn.setAttribute("aria-expanded", "true");
+    state.stepIndex = 0;
+    renderQuickStepById(state.stepIndex, onPick, announce);
+  };
+  bindQuickModeControls({
+    toggleBtn,
+    panel,
+    openQuickPanel,
+    stepBack: () => {
+      if (state.stepIndex > 0) {
+        state.stepIndex -= 1;
+        renderQuickStepById(state.stepIndex, onPick, announce);
+      }
+    },
+    onTile: (summary) => {
+      state.incidentHint = summary;
+      announce(`Selected ${summary}.`);
+      if (panel.classList.contains("hidden")) {
+        openQuickPanel();
+      }
+    },
   });
 }

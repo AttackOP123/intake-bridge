@@ -1,16 +1,40 @@
 /**
  * Safe DOM renderer for Intake Bridge results using textContent only.
- * Never uses innerHTML to prevent XSS from untrusted user or model text.
+ * Never uses innerHTML or inline style attributes; pairs icons, text, and color.
  * @module web/render
  */
 
 /** @type {Record<import("../../src/domain/types.js").TriageLevel, { icon: string, label: string }>} */
 const TRIAGE_LABELS = {
-  critical: { icon: "⛔", label: "CRITICAL — Immediate life threat" },
-  urgent: { icon: "⚠️", label: "URGENT — Needs immediate medical care" },
-  unknown: { icon: "⚠️", label: "URGENT CHECK — Key safety details unknown" },
-  non_urgent: { icon: "✓", label: "NON-URGENT — Monitor closely" },
+  critical: { icon: "icon-alert", label: "CRITICAL — Immediate life threat" },
+  urgent: { icon: "icon-alert", label: "URGENT — Needs immediate medical care" },
+  unknown: { icon: "icon-help", label: "URGENT CHECK — Key safety details unknown" },
+  non_urgent: { icon: "icon-check", label: "NON-URGENT — Monitor closely" },
 };
+
+/** @type {readonly { id: import("../../src/domain/types.js").TriageLevel, label: string }[]} */
+const METER_SEGMENTS = [
+  { id: "unknown", label: "Unknown" },
+  { id: "non_urgent", label: "Non-urgent" },
+  { id: "urgent", label: "Urgent" },
+  { id: "critical", label: "Critical" },
+];
+
+/**
+ * Create an inline SVG sprite reference icon.
+ * @param {string} symbolId
+ * @returns {SVGSVGElement}
+ */
+function makeIcon(symbolId) {
+  const ns = "http://www.w3.org/2000/svg";
+  const svg = /** @type {SVGSVGElement} */ (document.createElementNS(ns, "svg"));
+  svg.setAttribute("class", "icon");
+  svg.setAttribute("aria-hidden", "true");
+  const use = document.createElementNS(ns, "use");
+  use.setAttribute("href", `#${symbolId}`);
+  svg.append(use);
+  return svg;
+}
 
 /**
  * Remove all child nodes safely from an element.
@@ -34,7 +58,13 @@ function renderProvenanceLines(listEl, lines) {
     const spanText = document.createElement("span");
     spanText.textContent = line.text;
     const tag = document.createElement("span");
-    tag.className = "provenance-tag";
+    const tone =
+      line.provenance === "from your message"
+        ? "tag-verified"
+        : line.provenance === "from your notes"
+          ? "tag-info"
+          : "tag-urgent";
+    tag.className = `badge-tag ${tone}`;
     tag.textContent = line.provenance;
     li.append(spanText, tag);
     listEl.append(li);
@@ -42,15 +72,20 @@ function renderProvenanceLines(listEl, lines) {
 }
 
 /**
- * Render guidance steps or do-not items with source attribution.
+ * Render Do-NOT items with explicit caution badge.
  * @param {HTMLElement} listEl
  * @param {import("../../src/domain/types.js").ChecklistStep[]} items
  */
-function renderGuidanceList(listEl, items) {
+function renderDoNotList(listEl, items) {
   clearNode(listEl);
   for (const item of items) {
     const li = document.createElement("li");
-    li.textContent = `${item.text} (${item.sourceName})`;
+    const text = document.createElement("span");
+    text.textContent = item.text;
+    const tag = document.createElement("span");
+    tag.className = "badge-tag tag-urgent";
+    tag.textContent = item.sourceName;
+    li.append(text, tag);
     listEl.append(li);
   }
 }
@@ -60,72 +95,101 @@ function renderGuidanceList(listEl, items) {
  * @param {import("../../src/domain/types.js").IncidentForm} form
  */
 function populateEditableForm(form) {
-  const typeEl = /** @type {HTMLSelectElement | null} */ (
-    document.getElementById("edit-incident-type")
-  );
-  const locEl = /** @type {HTMLInputElement | null} */ (document.getElementById("edit-location"));
-  const peopleEl = /** @type {HTMLInputElement | null} */ (document.getElementById("edit-people"));
-  const consciousEl = /** @type {HTMLSelectElement | null} */ (
-    document.getElementById("edit-conscious")
-  );
-  const breathingEl = /** @type {HTMLSelectElement | null} */ (
-    document.getElementById("edit-breathing")
-  );
-  const bleedingEl = /** @type {HTMLSelectElement | null} */ (
-    document.getElementById("edit-bleeding")
-  );
-  if (typeEl) {
-    typeEl.value = form.incidentType;
-  }
-  if (locEl) {
-    locEl.value = form.locationText;
-  }
-  if (peopleEl) {
-    peopleEl.value = form.peopleAffected;
-  }
-  if (consciousEl) {
-    consciousEl.value = form.conscious;
-  }
-  if (breathingEl) {
-    breathingEl.value = form.breathing;
-  }
-  if (bleedingEl) {
-    bleedingEl.value = form.bleeding;
+  const fields = {
+    "edit-incident-type": form.incidentType,
+    "edit-location": form.locationText,
+    "edit-people": form.peopleAffected,
+    "edit-conscious": form.conscious,
+    "edit-breathing": form.breathing,
+    "edit-bleeding": form.bleeding,
+  };
+  for (const [id, val] of Object.entries(fields)) {
+    const el = /** @type {HTMLInputElement | HTMLSelectElement | null} */ (
+      document.getElementById(id)
+    );
+    if (el) {
+      el.value = val;
+    }
   }
 }
 
 /**
- * Render triage banner, emergency call visibility, and mode notice.
+ * Render mode status notice banner.
+ * @param {import("../../src/domain/types.js").CheckReport} report
+ */
+function renderModeNotice(report) {
+  const notice = document.getElementById("mode-notice");
+  if (!notice) {
+    return;
+  }
+  clearNode(notice);
+  if (report.mode === "offline") {
+    notice.className = "notice";
+    notice.append(
+      makeIcon("icon-alert"),
+      document.createTextNode(
+        "Offline check active: running local safety rules and cached guidance."
+      )
+    );
+  } else if (report.limitedCheck) {
+    notice.className = "notice";
+    notice.append(
+      makeIcon("icon-alert"),
+      document.createTextNode(
+        "Limited check (AI unavailable): verified safety rules and official guidance are active."
+      )
+    );
+  } else {
+    notice.className = "notice notice-ai";
+    notice.append(
+      makeIcon("icon-spark"),
+      document.createTextNode(
+        "AI extraction active: all details verified by deterministic safety rules."
+      )
+    );
+  }
+}
+
+/**
+ * Render Call-now visibility, mode notice, triage banner, and 4-segment meter.
  * @param {import("../../src/domain/types.js").CheckReport} report
  */
 function renderHeaderBanners(report) {
   const topCall = document.getElementById("top-call-112");
+  const stickyCall = document.getElementById("sticky-call-112");
   if (topCall) {
     topCall.classList.toggle("hidden", !report.showEmergencyCallBanner);
+    topCall.classList.toggle("pulse-critical", report.triageLevel === "critical");
   }
-  const notice = document.getElementById("mode-notice");
-  if (notice) {
-    if (report.mode === "offline") {
-      notice.textContent = "Offline check active: running local safety rules and cached guidance.";
-      notice.classList.remove("hidden");
-    } else if (report.limitedCheck) {
-      notice.textContent =
-        "Limited check (AI unavailable): verified safety rules and official guidance are active.";
-      notice.classList.remove("hidden");
-    } else {
-      notice.classList.add("hidden");
-    }
-  }
+  stickyCall?.classList.toggle("hidden", !report.showEmergencyCallBanner);
+  renderModeNotice(report);
+
   const banner = document.getElementById("triage-banner");
   if (banner) {
     clearNode(banner);
     banner.className = `triage-banner triage-${report.triageLevel}`;
     const meta = TRIAGE_LABELS[report.triageLevel];
-    const title = document.createElement("strong");
-    title.textContent = `${meta.icon} ${meta.label}`;
+    const title = document.createElement("div");
+    title.className = "triage-badge";
+    title.append(makeIcon(meta.icon), document.createTextNode(meta.label));
     const reason = document.createElement("p");
     reason.textContent = report.triageReason;
     banner.append(title, reason);
+  }
+
+  const meter = document.getElementById("triage-meter");
+  if (meter) {
+    clearNode(meter);
+    for (const seg of METER_SEGMENTS) {
+      const div = document.createElement("div");
+      const active = seg.id === report.triageLevel;
+      div.className = `meter-seg meter-seg-${seg.id}${active ? " meter-seg-active" : ""}`;
+      div.textContent = active ? `● ${seg.label}` : seg.label;
+      if (active) {
+        div.setAttribute("aria-current", "step");
+      }
+      meter.append(div);
+    }
   }
 }
 
@@ -138,7 +202,8 @@ function renderAlertsAndQuestions(report) {
   if (contradictionsBox) {
     clearNode(contradictionsBox);
     if (report.contradictions.length > 0) {
-      const heading = document.createElement("strong");
+      const heading = document.createElement("span");
+      heading.className = "key-fact";
       heading.textContent = "Please double-check conflicting details:";
       const ul = document.createElement("ul");
       for (const msg of report.contradictions) {
@@ -146,7 +211,7 @@ function renderAlertsAndQuestions(report) {
         li.textContent = msg;
         ul.append(li);
       }
-      contradictionsBox.append(heading, ul);
+      contradictionsBox.append(makeIcon("icon-alert"), heading, ul);
       contradictionsBox.classList.remove("hidden");
     } else {
       contradictionsBox.classList.add("hidden");
@@ -205,20 +270,23 @@ function renderPhotoConfirmations(items, onTogglePhoto) {
     row.className = "photo-confirm-row";
     const span = document.createElement("span");
     span.textContent = item.promptText;
+    const badge = document.createElement("span");
+    badge.className = "badge-tag tag-ai";
+    badge.textContent = "AI-derived";
     const btn = document.createElement("button");
     btn.type = "button";
     btn.className = "btn btn-secondary btn-sm";
     btn.textContent = item.confirmed ? "Confirmed ✓" : "Confirm yes";
     btn.setAttribute("aria-pressed", item.confirmed ? "true" : "false");
     btn.addEventListener("click", () => onTogglePhoto?.(item.observation, !item.confirmed));
-    row.append(span, btn);
+    row.append(span, badge, btn);
     photoList.append(row);
   }
   photoBox.classList.remove("hidden");
 }
 
 /**
- * Render the deterministic "Why this result" panel.
+ * Render the deterministic "Why this result" panel with info links.
  * @param {import("../../src/domain/types.js").CheckReport["whyThisResult"]} why
  */
 function renderWhyPanel(why) {
@@ -244,8 +312,19 @@ function renderWhyPanel(why) {
   sourceList.className = "plain-list";
   for (const src of why.guidanceSources) {
     const li = document.createElement("li");
-    const reviewLabel = src.needsReview ? " [clinical review pending]" : "";
-    li.textContent = `${src.title} — ${src.sourceName} (${src.sourceUrl})${reviewLabel}`;
+    const link = document.createElement("a");
+    link.className = "source-link";
+    link.href = src.sourceUrl;
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    link.textContent = `${src.title} — ${src.sourceName}`;
+    li.append(link);
+    if (src.needsReview) {
+      const badge = document.createElement("span");
+      badge.className = "badge-tag tag-info";
+      badge.textContent = "clinical review pending";
+      li.append(badge);
+    }
     sourceList.append(li);
   }
   whyPanel.append(reasonTitle, reasonList, sourceTitle, sourceList);
@@ -254,7 +333,10 @@ function renderWhyPanel(why) {
 /**
  * Render the entire CheckReport safely into the DOM and focus results heading.
  * @param {import("../../src/domain/types.js").CheckReport} report
- * @param {{ onTogglePhoto?: (observation: string, confirmed: boolean) => void }} [opts]
+ * @param {{
+ *   onTogglePhoto?: (observation: string, confirmed: boolean) => void,
+ *   setChecklistItems?: (items: import("../../src/domain/types.js").ChecklistStep[]) => void
+ * }} [opts]
  */
 export function renderReport(report, opts = {}) {
   renderHeaderBanners(report);
@@ -263,17 +345,14 @@ export function renderReport(report, opts = {}) {
   renderWhyPanel(report.whyThisResult);
 
   const scriptEl = document.getElementById("dispatcher-script-list");
-  const checklistEl = document.getElementById("checklist-items");
   const donotEl = document.getElementById("donot-items");
   const handoverEl = document.getElementById("handover-list");
   if (scriptEl) {
     renderProvenanceLines(scriptEl, report.dispatcherScript);
   }
-  if (checklistEl) {
-    renderGuidanceList(checklistEl, report.checklist);
-  }
+  opts.setChecklistItems?.(report.checklist);
   if (donotEl) {
-    renderGuidanceList(donotEl, report.doNotList);
+    renderDoNotList(donotEl, report.doNotList);
   }
   if (handoverEl) {
     renderProvenanceLines(handoverEl, report.handoverBrief);

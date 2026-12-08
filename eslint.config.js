@@ -20,6 +20,7 @@ const NODE_GLOBALS = {
 
 const BROWSER_GLOBALS = {
   AbortController: "readonly",
+  AudioContext: "readonly",
   Blob: "readonly",
   clearTimeout: "readonly",
   createImageBitmap: "readonly",
@@ -32,6 +33,7 @@ const BROWSER_GLOBALS = {
   HTMLSelectElement: "readonly",
   HTMLTextAreaElement: "readonly",
   Image: "readonly",
+  localStorage: "readonly",
   navigator: "readonly",
   OffscreenCanvas: "readonly",
   performance: "readonly",
