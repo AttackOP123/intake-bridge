@@ -1,0 +1,219 @@
+openapi: 3.1.0
+info:
+  title: Intake Bridge API
+  version: 1.0.0
+  description: >
+    Safety-verified emergency intake extraction API. Converts unstructured bystander text,
+    medical notes, quick-mode answers, and scene photos into structured dispatch forms,
+    triage levels, dispatcher scripts, official checklists, and paramedic handovers.
+servers:
+  - url: /
+paths:
+  /api/v1/health:
+    get:
+      summary: Service health and AI availability check
+      operationId: getHealth
+      responses:
+        "200":
+          description: Service is ready
+          headers:
+            X-Request-Id:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthResponse"
+        "405":
+          description: Method not allowed
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+  /api/v1/check:
+    post:
+      summary: Run emergency intake check and deterministic verification
+      operationId: postCheck
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CheckRequest"
+      responses:
+        "200":
+          description: Verified emergency report
+          headers:
+            X-Request-Id:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CheckReport"
+        "400":
+          description: Validation error or invalid JSON/image
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+        "413":
+          description: Request body exceeds size limit
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+        "415":
+          description: Unsupported media type
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+        "429":
+          description: Rate limit exceeded
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+components:
+  schemas:
+    HealthResponse:
+      type: object
+      required: [status, version, aiConfigured, circuitState, model]
+      properties:
+        status:
+          type: string
+          enum: [ok]
+        version:
+          type: string
+          enum: [v1]
+        aiConfigured:
+          type: boolean
+        circuitState:
+          type: string
+          enum: [closed, open, half_open]
+        model:
+          type: string
+    CheckRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        message:
+          type: string
+          maxLength: 3000
+        medicalNotes:
+          type: string
+          maxLength: 4000
+        language:
+          type: string
+          enum: [en, hi, mr]
+        quickMode:
+          type: object
+        images:
+          type: array
+          maxItems: 2
+          items:
+            type: object
+            required: [mimeType, dataBase64]
+            properties:
+              mimeType:
+                type: string
+                enum: [image/jpeg, image/png, image/webp]
+              dataBase64:
+                type: string
+        confirmedOverrides:
+          type: object
+        confirmedPhotoObservations:
+          type: array
+          items:
+            type: string
+    CheckReport:
+      type: object
+      required:
+        - requestId
+        - mode
+        - limitedCheck
+        - disclaimer
+        - showEmergencyCallBanner
+        - emergencyNumberLabel
+        - triageLevel
+        - triageReason
+        - incidentForm
+        - dispatcherScript
+        - checklist
+        - doNotList
+        - handoverBrief
+        - followUpQuestions
+        - contradictions
+        - notFoundInMessage
+        - photoConfirmations
+        - whyThisResult
+      properties:
+        requestId:
+          type: string
+        mode:
+          type: string
+          enum: [ai, rules, offline]
+        limitedCheck:
+          type: boolean
+        disclaimer:
+          type: string
+        showEmergencyCallBanner:
+          type: boolean
+        emergencyNumberLabel:
+          type: string
+        triageLevel:
+          type: string
+          enum: [critical, urgent, non_urgent, unknown]
+        triageReason:
+          type: string
+        incidentForm:
+          type: object
+          required:
+            - incidentType
+            - locationText
+            - peopleAffected
+            - patientAgeGroup
+            - conscious
+            - breathing
+            - bleeding
+            - hazards
+            - onsetText
+            - symptoms
+            - medicalNoteFacts
+        dispatcherScript:
+          type: array
+        checklist:
+          type: array
+        doNotList:
+          type: array
+        handoverBrief:
+          type: array
+        followUpQuestions:
+          type: array
+          maxItems: 3
+        contradictions:
+          type: array
+        notFoundInMessage:
+          type: array
+        photoConfirmations:
+          type: array
+        whyThisResult:
+          type: object
+          required: [triageReasons, guidanceSources]
+    ProblemDetails:
+      type: object
+      required: [type, title, status, detail, code, requestId]
+      properties:
+        type:
+          type: string
+        title:
+          type: string
+        status:
+          type: integer
+        detail:
+          type: string
+        code:
+          type: string
+        requestId:
+          type: string
