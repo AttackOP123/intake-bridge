@@ -2,20 +2,21 @@
 
 ## Pass F Measured Before vs After Results
 
-| Metric                                          |   Target Budget    | Pre-Pass-F Baseline            | Post-Pass-F Measured                                     |
-| :---------------------------------------------- | :----------------: | :----------------------------- | :------------------------------------------------------- |
-| Total client/shared JS (`dist/`, gzipped)       |     `<= 60 KB`     | `58,826 B` (`57.45 KB`, 38 JS) | **`58,884 B` (`57.50 KB`, 38 files)**                    |
-| Total CSS (`dist/`, gzipped)                    |     `<= 15 KB`     | `5,655 B` (`5.52 KB`, 3 CSS)   | **`5,655 B` (`5.52 KB`, 3 hashed/concatenated CSS)**     |
-| Runtime startup (`createRuntime()`)             |     `< 20 ms`      | `2.64 ms`                      | **`2.64 ms`**                                            |
-| End-to-end rules check (`handleCheck`, 50 runs) |     `< 50 ms`      | `0.435 ms` avg                 | **`0.435 ms` avg**                                       |
-| Evidence highlighter (`segmentEvidenceMessage`) |      `< 5 ms`      | `0.136 ms` avg                 | **`0.046 ms` avg** (`3x` speedup via single lowercasing) |
-| Rules-only max-input pipeline (`npm run bench`) |     `< 50 ms`      | `0.59 ms` avg                  | **`< 2 ms` avg** (verified per `npm run bench` run)      |
-| Gemini API calls per check                      |      `1` max       | `1` (`temperature: 0`)         | **`1`** (bounded SHA-256 LRU cache hit = `0` calls)      |
-| External runtime dependencies / CDNs / fonts    |        `0`         | `0`                            | **`0`** (system font stacks, pure ESM)                   |
-| Chrome CDP FCP / LCP / CLS (`1440x900`)         | `<= 1.8s / <= 0.1` | Measured in Pass F             | **`268 ms` FCP / `448 ms` LCP / `0.0494` CLS**           |
-| Chrome 20-check JS heap delta (post-GC CDP)     |   Minimal growth   | Measured in Pass F             | **`+198 KB`** (`955 KB → 1,154 KB`)                      |
+| Metric                                           |   Target Budget    | Pre-Pass-F Baseline             | Post-Pass-F Measured                                                            |
+| :----------------------------------------------- | :----------------: | :------------------------------ | :------------------------------------------------------------------------------ |
+| Total client/shared JS (`dist/`, gzipped)        |     `<= 60 KB`     | `58,826 B` (`57.45 KB`, 38 JS)  | **`58,884 B` (`57.50 KB`, 38 files)**                                           |
+| Total CSS (`dist/`, gzipped)                     |     `<= 15 KB`     | `5,655 B` (`5.52 KB`, 3 CSS)    | **`5,655 B` (`5.52 KB`, 3 hashed/concatenated CSS)**                            |
+| Runtime startup (`createRuntime()`)              |     `< 20 ms`      | `2.64 ms`                       | **`2.64 ms`**                                                                   |
+| End-to-end rules check (`handleCheck`, 50 runs)  |     `< 50 ms`      | `0.435 ms` avg                  | **`0.435 ms` avg**                                                              |
+| Evidence highlighter (`segmentEvidenceMessage`)  |      `< 5 ms`      | `0.136 ms` avg                  | **`0.046 ms` avg** (`3x` speedup via single lowercasing)                        |
+| Rules-only max-input pipeline (`npm run bench`)  |     `< 50 ms`      | `0.59 ms` avg                   | **`< 2 ms` avg** (verified per `npm run bench` run)                             |
+| Gemini API calls per check                       |      `1` max       | `1` (`temperature: 0`)          | **`1`** (bounded SHA-256 LRU cache hit = `0` calls)                             |
+| External runtime dependencies / CDNs / fonts     |        `0`         | `0`                             | **`0`** (system font stacks, pure ESM)                                          |
+| Chrome CDP FCP / LCP / CLS (`1440x900`)          | `<= 1.8s / <= 0.1` | Measured in Pass F              | **`268 ms` FCP / `448 ms` LCP / `0.0494` CLS**                                  |
+| Chrome Lighthouse (Perf / A11y / Best Practices) | `90+ / 100 / 95+`  | Measured post-refactor (Pass G) | **`94 / 100 / 100`** (`CLS: 0`, simulated mobile FCP `1253 ms` / LCP `2996 ms`) |
+| Chrome 20-check JS heap delta (post-GC CDP)      |   Minimal growth   | Measured in Pass F              | **`+198 KB`** (`955 KB → 1,154 KB`)                                             |
 
-> Note: Prior `95` Lighthouse Performance references reflected earlier pre-split builds. Post-refactor browser measurements above come directly from local headless Chrome DevTools Protocol; see [docs/accessibility.md](./accessibility.md) for Chromium accessibility/layout audit results (and `docs/scorecard.md` added at Pass I).
+> Note: All metrics above were measured directly against the built post-refactor `dist/` bundle served via `adapters/cloudrun/server.mjs` (local Node, headless Chrome DevTools Protocol, and Google Lighthouse); see [docs/accessibility.md](./accessibility.md) for Chromium `axe-core` audit details.
 
 ## Optimization Techniques
 

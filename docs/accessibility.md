@@ -5,11 +5,13 @@ Intake Bridge is built dark-first for panicked bystanders in low light or bright
 ## Automated Checks (Real Chrome & Tooling)
 
 - **axe-core (`wcag2a`, `wcag2aa`, `wcag22aa`)**:
-  - Dark theme intake view (fresh OS-light visit): **0 violations**
+  - Consent dialog open (dark): **0 violations**
+  - Dark theme intake view (fresh OS-light visit, post-consent): **0 violations**
   - Dark theme (`#1F2D45` / `#293B59`) verified results view: **0 violations**
   - Light theme (`#F6E7DA` / `#FCF2E8`) verified results view: **0 violations**
   - Emergency mode (extra-large, high-contrast tokens) view: **0 violations**
-- **Google Lighthouse Audit**: Performance **95**, Accessibility **100**, Best Practices **100**.
+  - Hindi (`lang="hi"`) and Marathi (`lang="mr"`) verified results views: **0 violations**
+- **Google Lighthouse Audit (`dist/` via Cloud Run adapter)**: Performance **94**, Accessibility **100**, Best Practices **100**, CLS **0**.
 - **Contrast Gate (`npm run contrast`)**: **52 / 52** Dark and Light pairs pass (`5.01:1–14.42:1` text `>= 4.5:1`; `3.45:1–9.03:1` control borders and focus rings `>= 3.0:1`).
 - **Design Policy Gate (`npm run lint:design`)**: **0 violations** (enforces zero hard-coded colours outside `web/tokens.css`, strict Red & Bold allowlist with `<= 2` red elements per view, and zero inline styles).
 
