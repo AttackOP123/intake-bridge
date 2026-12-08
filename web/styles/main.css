@@ -845,13 +845,6 @@ select {
   box-shadow: var(--shadow-md);
 }
 
-.sticky-call {
-  background: var(--critical);
-  color: var(--critical-on-solid);
-  border-color: var(--critical);
-  font-weight: 700;
-}
-
 @media (min-width: 768px) {
   .mobile-action-bar {
     display: none;

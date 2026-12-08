@@ -15,11 +15,11 @@ const INLINE_STYLE_HTML_RE = /\sstyle\s*=/i;
 const INLINE_STYLE_JS_RE = /\.style\.\w+\s*=|setAttribute\(\s*["']style["']/i;
 const CRITICAL_TOKEN_RE = /var\(\s*--critical(?:-tint|-on-solid)?\s*\)/i;
 const FONT_WEIGHT_RE = /font-weight\s*:\s*([0-9]+|bold|bolder)\s*;/gi;
+const RED_CLASS_IN_HTML_RE = /\bclass\s*=\s*"[^"]*\b(?:call-banner|triage-critical)\b[^"]*"/gi;
 
 const CRITICAL_SELECTOR_ALLOWLIST = [
   /\.call-banner\b/,
   /\.triage-critical\b/,
-  /\.sticky-call\b/,
   /\.pulse-critical\b/,
 ];
 
@@ -27,7 +27,6 @@ const BOLD_SELECTOR_ALLOWLIST = [
   /\bh[1-4]\b/,
   /\.btn\b/,
   /\.call-banner\b/,
-  /\.sticky-call\b/,
   /\.triage-badge\b/,
   /\.key-fact\b/,
   /\.skip-link\b/,
@@ -132,6 +131,13 @@ export function lintHtmlText(file, htmlText) {
     errors.push(`${file}: hard-coded color literal outside tokens.css`);
   }
   COLOR_LITERAL_RE.lastIndex = 0;
+
+  const redMatches = htmlText.match(RED_CLASS_IN_HTML_RE) ?? [];
+  if (redMatches.length > 2) {
+    errors.push(
+      `${file}: found ${redMatches.length} red elements in static HTML view (max 2 allowed)`
+    );
+  }
   return errors;
 }
 

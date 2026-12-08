@@ -25,21 +25,22 @@ describe("WCAG contrast verification script", () => {
 
   it("fails when a low-contrast pair is supplied", () => {
     const badCss = `
-      :root {
-        --bg: #f6e7da; --surface: #fcf2e8; --surface-alt: #eedbca; --text: #f0e2d5;
-        --muted: #5a4838; --border: #8b735e; --critical: #b3261e; --critical-tint: #fbdad6;
-        --critical-on-solid: #fcf2e8; --urgent: #8f4a00; --urgent-tint: #fbe3c4;
-        --missing-bg: #ffe3a3; --missing-text: #2a2018; --info: #1d5fa6; --info-tint: #d9e7f8;
-        --verified: #1d6a39; --verified-tint: #d7eedd; --ai: #5a3e9e; --ai-tint: #e6dff7;
-        --teal: #0e6b6b; --teal-on-solid: #fcf2e8; --focus: #0b57d0;
-      }
+      :root,
       :root[data-theme="dark"] {
-        --bg: #2b303a; --surface: #363c48; --surface-alt: #414856; --text: #f2eee7;
-        --muted: #c9c3b9; --border: #8891a0; --critical: #ff9f98; --critical-tint: #4f2e31;
-        --critical-on-solid: #2b303a; --urgent: #ffc571; --urgent-tint: #4b3a1f;
-        --missing-bg: #5a4a1e; --missing-text: #f2eee7; --info: #92bfff; --info-tint: #2c405e;
-        --verified: #92dba8; --verified-tint: #2a4636; --ai: #c6b5ff; --ai-tint: #40386b;
-        --teal: #74d8d2; --teal-on-solid: #2b303a; --focus: #a8c7fa;
+        --bg: #1f2d45; --surface: #293b59; --raised: #33476a; --surface-alt: #33476a;
+        --text: #2a3c5c; --muted: #bac8dc; --control-border: #7f98c2; --critical: #ff9f98;
+        --critical-tint: #4d3042; --critical-on-solid: #14202f; --urgent: #ffc571;
+        --urgent-tint: #4a3e2a; --missing-bg: #4a3e2a; --missing-text: #eaf0f8; --info: #9ccbff;
+        --info-tint: #2f4c78; --verified: #93dea9; --verified-tint: #25483d; --ai: #cbbbff;
+        --ai-tint: #43407a; --action: #74ddd5; --text-on-solid: #14202f; --focus: #b5d3ff;
+      }
+      :root[data-theme="light"] {
+        --bg: #f6e7da; --surface: #fcf2e8; --raised: #f4e6d8; --surface-alt: #eedbca;
+        --text: #2a2018; --muted: #5a4838; --control-border: #8f7864; --critical: #b3261e;
+        --critical-tint: #fbdad6; --critical-on-solid: #fcf2e8; --urgent: #8f4a00;
+        --urgent-tint: #fbe3c4; --missing-bg: #ffe3a3; --missing-text: #2a2018; --info: #1d5fa6;
+        --info-tint: #d9e7f8; --verified: #1d6a39; --verified-tint: #d7eedd; --ai: #5a3e9e;
+        --ai-tint: #e6dff7; --action: #0e6b6b; --text-on-solid: #fcf2e8; --focus: #0b57d0;
       }
     `;
     const result = evaluatePaletteContrast(badCss);

@@ -26,4 +26,21 @@ describe("design policy linter", () => {
     assert.equal(lintJsText("web/js/app.js", 'el.style.color = "red";').length, 1);
     assert.equal(lintJsText("web/js/app.js", 'const hex = "#123456";').length, 1);
   });
+
+  it("rejects critical tokens on non-allowlisted selectors and >2 red elements per view", () => {
+    const nonAllowlistedCss = `
+      .notice { color: var(--critical); }
+      .sticky-call { background: var(--critical); color: var(--critical-on-solid); font-weight: 700; }
+      p { font-weight: 700; }
+    `;
+    const cssErrors = lintCssText("web/styles/main.css", nonAllowlistedCss);
+    assert.equal(cssErrors.length, 4);
+
+    const tooManyRedHtml = `
+      <a class="call-banner" href="tel:112">Call</a>
+      <div class="triage-critical">Critical</div>
+      <div class="call-banner">Extra</div>
+    `;
+    assert.equal(lintHtmlText("web/index.html", tooManyRedHtml).length, 1);
+  });
 });
