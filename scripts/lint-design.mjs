@@ -59,6 +59,22 @@ function stripCssComments(cssText) {
 }
 
 /**
+ * Convert CSS font-weight value string into numeric weight.
+ * @param {string} raw
+ * @returns {number}
+ */
+function parseNumericWeight(raw) {
+  const lower = raw.toLowerCase();
+  if (lower === "bold") {
+    return 700;
+  }
+  if (lower === "bolder") {
+    return 800;
+  }
+  return Number(lower);
+}
+
+/**
  * Inspect a single CSS rule block against red, bold, and hard-coded color rules.
  * @param {string} file
  * @param {string} selector
@@ -80,9 +96,8 @@ function inspectCssRule(file, selector, body, errors) {
   }
 
   for (const match of body.matchAll(FONT_WEIGHT_RE)) {
-    const raw = match[1].toLowerCase();
-    const numeric = raw === "bold" ? 700 : raw === "bolder" ? 800 : Number(raw);
-    if (numeric > 600) {
+    const raw = match[1];
+    if (parseNumericWeight(raw) > 600) {
       const allowed = BOLD_SELECTOR_ALLOWLIST.some((re) => re.test(selector));
       if (!allowed) {
         errors.push(`${file}: font-weight ${raw} (>600) outside allowlist in "${selector}"`);

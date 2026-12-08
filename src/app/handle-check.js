@@ -93,6 +93,36 @@ function logCheckSuccess(deps, requestId, startedAt, report) {
 }
 
 /**
+ * Compute and cache a verified report when cache lookup misses.
+ * @param {{
+ *   parsed: ReturnType<typeof validateCheckRequest>,
+ *   ruleScan: import("../domain/types.js").RuleScanResult,
+ *   requestId: string,
+ *   remainingDeadline: number,
+ *   deps: HandleCheckDeps
+ * }} args
+ * @returns {Promise<import("../domain/types.js").CheckReport>}
+ */
+async function produceFreshReport({ parsed, ruleScan, requestId, remainingDeadline, deps }) {
+  const aiResult = await tryGeminiExtraction(deps, ruleScan, parsed.images, remainingDeadline);
+  const verification = verifyExtraction({
+    ruleScan,
+    extraction: aiResult.extraction,
+    quickMode: parsed.quickMode,
+    confirmedOverrides: parsed.confirmedOverrides,
+    confirmedPhotoObservations: parsed.confirmedPhotoObservations,
+  });
+  return buildCheckReport({
+    requestId,
+    mode: verification.usedFallback ? "rules" : aiResult.mode,
+    ruleScan,
+    verification,
+    guidanceIndex: deps.guidanceIndex,
+    language: parsed.language,
+  });
+}
+
+/**
  * Execute the emergency intake check use case.
  * @param {Object} args
  * @param {unknown} args.body
@@ -122,25 +152,10 @@ export async function handleCheck({ body, clientIp, requestId, deps }) {
     return response;
   }
   const remainingDeadline = Math.max(
-    1000,
+    RELIABILITY_CONFIG.MIN_REMAINING_DEADLINE_MS,
     RELIABILITY_CONFIG.REQUEST_DEADLINE_MS - (deps.now() - startedAt)
   );
-  const aiResult = await tryGeminiExtraction(deps, ruleScan, parsed.images, remainingDeadline);
-  const verification = verifyExtraction({
-    ruleScan,
-    extraction: aiResult.extraction,
-    quickMode: parsed.quickMode,
-    confirmedOverrides: parsed.confirmedOverrides,
-    confirmedPhotoObservations: parsed.confirmedPhotoObservations,
-  });
-  const report = buildCheckReport({
-    requestId,
-    mode: verification.usedFallback ? "rules" : aiResult.mode,
-    ruleScan,
-    verification,
-    guidanceIndex: deps.guidanceIndex,
-    language: parsed.language,
-  });
+  const report = await produceFreshReport({ parsed, ruleScan, requestId, remainingDeadline, deps });
   deps.cache.set(cacheKey, report);
   logCheckSuccess(deps, requestId, startedAt, report);
   return report;

@@ -29,7 +29,11 @@ describe("accessibility and safe DOM invariants", () => {
   });
 
   it("enforces 44px minimum tap targets and prefers-reduced-motion in CSS", () => {
-    const css = readFileSync(path.join(ROOT, "web", "styles", "main.css"), "utf8");
+    const stylesDir = path.join(ROOT, "web", "styles");
+    const css = readdirSync(stylesDir)
+      .filter((f) => f.endsWith(".css"))
+      .map((f) => readFileSync(path.join(stylesDir, f), "utf8"))
+      .join("\n");
     assert.ok(css.includes("min-height: 44px"));
     assert.ok(css.includes("prefers-reduced-motion: reduce"));
   });

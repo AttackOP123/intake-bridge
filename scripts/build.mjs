@@ -32,13 +32,30 @@ function copyDir(src, dest) {
   cpSync(src, dest, { recursive: true });
 }
 
+const CSS_PARTIALS = [
+  "01-base.css",
+  "02-cards-forms.css",
+  "03-triage-evidence.css",
+  "04-checklist-badges.css",
+  "05-mobile-overlays.css",
+];
+
+/**
+ * Concatenate ordered stylesheet partials into one stylesheet buffer.
+ * @returns {Buffer}
+ */
+function readConcatenatedMainCss() {
+  const parts = CSS_PARTIALS.map((name) => readFileSync(path.join(WEB, "styles", name), "utf8"));
+  return Buffer.from(parts.join("\n"), "utf8");
+}
+
 /**
  * Write fingerprinted CSS/token assets into dist/assets/ and return their filenames.
  * @returns {{ tokensAsset: string, mainCssAsset: string, printCssAsset: string, combinedBuf: Buffer }}
  */
 function buildFingerprintedCss() {
   const tokensCss = readFileSync(path.join(WEB, "tokens.css"));
-  const mainCss = readFileSync(path.join(WEB, "styles", "main.css"));
+  const mainCss = readConcatenatedMainCss();
   const printCss = readFileSync(path.join(WEB, "styles", "print.css"));
   const tokensAsset = `./assets/tokens.${shortHash(tokensCss)}.css`;
   const mainCssAsset = `./assets/main.${shortHash(mainCss)}.css`;

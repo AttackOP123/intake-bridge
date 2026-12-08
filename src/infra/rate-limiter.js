@@ -18,7 +18,7 @@ export function createRateLimiter({
   windowMs = RELIABILITY_CONFIG.RATE_LIMIT_WINDOW_MS,
   maxRequests = RELIABILITY_CONFIG.RATE_LIMIT_MAX_REQUESTS,
   now = () => Date.now(),
-  maxTrackedIps = 2000,
+  maxTrackedIps = RELIABILITY_CONFIG.RATE_LIMIT_MAX_TRACKED_IPS,
 } = {}) {
   /** @type {Map<string, number[]>} */
   const buckets = new Map();

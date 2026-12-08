@@ -17,6 +17,36 @@ const PRESETS = {
 };
 
 /**
+ * Recompute local reassessment report when a preset or note is submitted.
+ * @param {Object} opts
+ * @param {() => import("../../src/domain/types.js").CheckReport | null} opts.getLastReport
+ * @param {() => Promise<Map<any, any>>} opts.ensureGuidanceIndex
+ * @param {() => import("../../src/domain/types.js").SupportedLanguage} opts.getLanguage
+ * @param {() => number} opts.getSessionStartMs
+ * @param {(report: import("../../src/domain/types.js").CheckReport) => void} opts.onReportUpdated
+ * @param {(msg: string) => void} opts.announce
+ * @param {string} opts.note
+ * @param {Record<string, string> | undefined} opts.overrides
+ */
+async function triggerReassessUpdate(opts) {
+  const prev = opts.getLastReport();
+  if (!prev || !opts.note.trim()) {
+    return;
+  }
+  const updated = applyReassessment({
+    previousReport: prev,
+    updateNote: opts.note,
+    overrides: opts.overrides,
+    guidanceIndex: await opts.ensureGuidanceIndex(),
+    language: opts.getLanguage(),
+    startMs: opts.getSessionStartMs(),
+    nowMs: Date.now(),
+  });
+  opts.onReportUpdated(updated);
+  opts.announce("Situation updated and timeline added to handover.");
+}
+
+/**
  * Initialize reassessment preset buttons and custom update submission.
  * @param {Object} opts
  * @param {() => import("../../src/domain/types.js").CheckReport | null} opts.getLastReport
@@ -26,50 +56,21 @@ const PRESETS = {
  * @param {(report: import("../../src/domain/types.js").CheckReport) => void} opts.onReportUpdated
  * @param {(msg: string) => void} opts.announce
  */
-export function initReassess({
-  getLastReport,
-  ensureGuidanceIndex,
-  getLanguage,
-  getSessionStartMs,
-  onReportUpdated,
-  announce,
-}) {
+export function initReassess(opts) {
   const customInput = /** @type {HTMLInputElement | null} */ (
     document.getElementById("reassess-note-input")
   );
-  const triggerUpdate = async (
-    /** @type {string} */ note,
-    /** @type {Record<string, string> | undefined} */ overrides
-  ) => {
-    const prev = getLastReport();
-    if (!prev || !note.trim()) {
-      return;
-    }
-    const updated = applyReassessment({
-      previousReport: prev,
-      updateNote: note,
-      overrides,
-      guidanceIndex: await ensureGuidanceIndex(),
-      language: getLanguage(),
-      startMs: getSessionStartMs(),
-      nowMs: Date.now(),
-    });
-    onReportUpdated(updated);
-    announce("Situation updated and timeline added to handover.");
-  };
-
-  document.querySelectorAll(".reassess-preset-btn").forEach((btn) => {
+  document.querySelectorAll(".reassess-preset-btn").forEach((btn) =>
     btn.addEventListener("click", () => {
       const preset = PRESETS[btn.getAttribute("data-preset") ?? ""];
       if (preset) {
-        void triggerUpdate(preset.note, preset.overrides);
+        void triggerReassessUpdate({ ...opts, note: preset.note, overrides: preset.overrides });
       }
-    });
-  });
-
+    })
+  );
   document.getElementById("reassess-submit-btn")?.addEventListener("click", () => {
-    if (customInput && customInput.value.trim()) {
-      void triggerUpdate(customInput.value, undefined);
+    if (customInput?.value.trim()) {
+      void triggerReassessUpdate({ ...opts, note: customInput.value, overrides: undefined });
       customInput.value = "";
     }
   });

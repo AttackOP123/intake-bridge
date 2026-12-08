@@ -10,6 +10,20 @@ import {
   stepChecklistFocus,
   toggleChecklistStep,
 } from "../domain/checklist-state.js";
+import { clearNode } from "./dom-utils.js";
+
+/**
+ * Resolve CSS modifier class for one checklist row.
+ * @param {boolean} done
+ * @param {boolean} isCurrent
+ * @returns {string}
+ */
+function resolveRowClass(done, isCurrent) {
+  if (done) {
+    return "check-row check-row-done";
+  }
+  return isCurrent ? "check-row check-row-current" : "check-row";
+}
 
 /**
  * Render one interactive checklist row safely via textContent.
@@ -23,7 +37,7 @@ function buildCheckRow(item, index, state, onToggle) {
   const done = state.completed[index];
   const isCurrent = index === state.activeIndex && !done;
   const li = document.createElement("li");
-  li.className = `check-row${done ? " check-row-done" : isCurrent ? " check-row-current" : ""}`;
+  li.className = resolveRowClass(done, isCurrent);
 
   const btn = document.createElement("button");
   btn.type = "button";
@@ -65,9 +79,7 @@ function renderChecklistDom(items, state, onToggle) {
   if (!listEl) {
     return;
   }
-  while (listEl.firstChild) {
-    listEl.removeChild(listEl.firstChild);
-  }
+  clearNode(listEl);
   if (progressEl) {
     progressEl.textContent = formatChecklistProgress(state);
   }

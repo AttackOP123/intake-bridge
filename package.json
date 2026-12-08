@@ -38,8 +38,9 @@
     "eval": "node scripts/eval.mjs",
     "bench": "node scripts/bench.mjs",
     "build": "node scripts/build.mjs",
+    "check:cycles": "node scripts/check-cycles.mjs",
     "check:links": "node scripts/check-links.mjs",
-    "check": "npm run lint && npm run lint:design && npm run contrast && npm run format:check && npm run typecheck && npm run test:coverage && npm run eval && npm run bench && npm run build"
+    "check": "npm run lint && npm run lint:design && npm run contrast && npm run check:cycles && npm run format:check && npm run typecheck && npm run test:coverage && npm run eval && npm run bench && npm run build"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.2",

@@ -5,6 +5,7 @@
  */
 
 import { segmentEvidenceMessage } from "../domain/evidence-spans.js";
+import { clearNode } from "./dom-utils.js";
 
 const SYNC_FIELD_IDS = ["edit-incident-type", "edit-location", "edit-people", "notes-input"];
 let fieldSyncBound = false;
@@ -52,9 +53,7 @@ export function renderEvidenceHighlights(message, form, matchedKeywords = []) {
   if (!container || !box) {
     return;
   }
-  while (box.firstChild) {
-    box.removeChild(box.firstChild);
-  }
+  clearNode(box);
   const segments = segmentEvidenceMessage(message, form, matchedKeywords);
   const hasSpans = segments.some((seg) => Boolean(seg.category));
   if (!hasSpans) {

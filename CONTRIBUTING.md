@@ -13,7 +13,7 @@ Thank you for helping improve Intake Bridge. This codebase prioritizes clarity, 
 3. **Code Clarity**:
    - Every source file begins with a 2–4 line module header comment.
    - Every exported function has JSDoc parameter and return types checked by `npm run typecheck`.
-   - Maximum nesting depth is 3; keep functions around 40 lines or fewer (ESLint enforces <= 50).
+   - Maximum nesting depth is 3, cyclomatic complexity `<= 10`, max 4 parameters, zero nested ternaries, `<= 40` lines per function, and `<= 250` lines per source module (`src/`, `adapters/`, `web/js/`).
    - Explicit imports only (no barrel `index.js` files).
    - Never use `console.log` or `innerHTML`.
 4. **Safety Rule**: Gemini extracts untrusted structured JSON; deterministic code verifies evidence spans and enforces triage monotonicity (`max` of floors). Never bypass verification or generate medical advice via LLM.

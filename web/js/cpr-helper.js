@@ -6,6 +6,9 @@
 
 import { computeBeatIntervalMs, computeNextBeatTiming } from "../domain/cpr-scheduler.js";
 
+const CPR_TONE_HZ = 520;
+const CPR_DEFAULT_INTERVAL_MS = 545;
+
 /**
  * Play a short gentle Web Audio tone when user explicitly enabled sound.
  * @param {any} audioCtx
@@ -16,7 +19,7 @@ function playSoftTone(audioCtx) {
   }
   const osc = audioCtx.createOscillator();
   const gain = audioCtx.createGain();
-  osc.frequency.value = 520;
+  osc.frequency.value = CPR_TONE_HZ;
   gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
   gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.08);
   osc.connect(gain);
@@ -111,6 +114,43 @@ function stopBeatLoop(state, startBtn) {
 }
 
 /**
+ * Schedule next drift-corrected CPR beat tick.
+ * @param {{ running: boolean, timerId: number, beatCount: number, startedAt: number, intervalMs: number }} state
+ * @param {any} getAudioCtx
+ */
+function scheduleNextCprTick(state, getAudioCtx) {
+  if (!state.running) {
+    return;
+  }
+  const t = computeNextBeatTiming(
+    state.startedAt,
+    state.beatCount,
+    state.intervalMs,
+    performance.now()
+  );
+  state.beatCount = t.nextBeatIndex;
+  emitBeatFeedback(state.beatCount, getAudioCtx());
+  state.timerId = window.setTimeout(() => scheduleNextCprTick(state, getAudioCtx), t.delayMs);
+}
+
+/**
+ * Start active CPR beat loop and update button accessibility state.
+ * @param {any} state
+ * @param {HTMLButtonElement | null} startBtn
+ * @param {() => any} getAudioCtx
+ * @param {(msg: string) => void} announce
+ */
+function startBeatLoop(state, startBtn, getAudioCtx, announce) {
+  Object.assign(state, { running: true, beatCount: 0, startedAt: performance.now() });
+  if (startBtn) {
+    startBtn.textContent = "Stop rhythm helper";
+    startBtn.setAttribute("aria-pressed", "true");
+  }
+  announce("CPR rhythm helper started.");
+  scheduleNextCprTick(state, getAudioCtx);
+}
+
+/**
  * Initialize and return the CPR rhythm helper controller.
  * @param {(msg: string) => void} announce
  */
@@ -122,26 +162,17 @@ export function createCprController(announce) {
   const soundChk = /** @type {HTMLInputElement | null} */ (
     document.getElementById("cpr-sound-chk")
   );
-  const state = { running: false, timerId: 0, beatCount: 0, startedAt: 0, intervalMs: 545 };
+  const state = {
+    running: false,
+    timerId: 0,
+    beatCount: 0,
+    startedAt: 0,
+    intervalMs: CPR_DEFAULT_INTERVAL_MS,
+  };
   /** @type {any} */
   let audioCtx = null;
 
   const stop = () => stopBeatLoop(state, startBtn);
-  const tick = () => {
-    if (!state.running) {
-      return;
-    }
-    const t = computeNextBeatTiming(
-      state.startedAt,
-      state.beatCount,
-      state.intervalMs,
-      performance.now()
-    );
-    state.beatCount = t.nextBeatIndex;
-    emitBeatFeedback(state.beatCount, audioCtx);
-    state.timerId = window.setTimeout(tick, t.delayMs);
-  };
-
   startBtn?.addEventListener("click", () => {
     if (state.running) {
       stop();
@@ -149,11 +180,7 @@ export function createCprController(announce) {
       return;
     }
     audioCtx = ensureAudioCtx(soundChk, audioCtx);
-    Object.assign(state, { running: true, beatCount: 0, startedAt: performance.now() });
-    startBtn.textContent = "Stop rhythm helper";
-    startBtn.setAttribute("aria-pressed", "true");
-    announce("CPR rhythm helper started.");
-    tick();
+    startBeatLoop(state, startBtn, () => audioCtx, announce);
   });
 
   return {

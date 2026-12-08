@@ -17,6 +17,19 @@ function formatIncidentLabel(type) {
 }
 
 /**
+ * Push a formatted script or handover line when list values exist.
+ * @param {import("./types.js").ScriptLine[]} out
+ * @param {string} prefix
+ * @param {string[]} items
+ * @param {string} [suffix]
+ */
+function pushJoinedLine(out, prefix, items, suffix = "") {
+  if (items.length > 0) {
+    out.push({ text: `${prefix}: ${items.join(", ")}${suffix}`, provenance: "from your message" });
+  }
+}
+
+/**
  * Build provenance-tagged dispatcher script lines from verified form fields.
  * @param {import("./types.js").IncidentForm} form
  * @param {import("./types.js").TriageLevel} triageLevel
@@ -29,34 +42,19 @@ export function buildDispatcherScript(form, triageLevel) {
       text: `I am reporting a ${triageLevel.replace("_", " ")} emergency: ${formatIncidentLabel(form.incidentType)}.`,
       provenance: "system safety",
     },
+    form.locationText
+      ? { text: `Location: ${form.locationText}.`, provenance: "from your message" }
+      : {
+          text: "Location: [tell dispatcher your exact street or landmark].",
+          provenance: "system safety",
+        },
+    {
+      text: `People affected: ${form.peopleAffected}. Patient awake: ${form.conscious}. Breathing: ${form.breathing}. Heavy bleeding: ${form.bleeding}.`,
+      provenance: "from your message",
+    },
   ];
-  if (form.locationText) {
-    lines.push({
-      text: `Location: ${form.locationText}.`,
-      provenance: "from your message",
-    });
-  } else {
-    lines.push({
-      text: "Location: [tell dispatcher your exact street or landmark].",
-      provenance: "system safety",
-    });
-  }
-  lines.push({
-    text: `People affected: ${form.peopleAffected}. Patient awake: ${form.conscious}. Breathing: ${form.breathing}. Heavy bleeding: ${form.bleeding}.`,
-    provenance: "from your message",
-  });
-  if (form.symptoms.length > 0) {
-    lines.push({
-      text: `Observed symptoms: ${form.symptoms.join(", ")}.`,
-      provenance: "from your message",
-    });
-  }
-  if (form.hazards.length > 0) {
-    lines.push({
-      text: `Scene hazards: ${form.hazards.join(", ")}.`,
-      provenance: "from your message",
-    });
-  }
+  pushJoinedLine(lines, "Observed symptoms", form.symptoms, ".");
+  pushJoinedLine(lines, "Scene hazards", form.hazards, ".");
   if (form.medicalNoteFacts.length > 0) {
     const joinedNotes = form.medicalNoteFacts.join("; ").replace(/\.+$/, "");
     lines.push({
@@ -93,28 +91,16 @@ export function buildHandoverBrief(form, triageLevel, timeline) {
   if (form.onsetText) {
     brief.push({ text: `Onset: ${form.onsetText}`, provenance: "from your message" });
   }
-  if (form.symptoms.length > 0) {
-    brief.push({
-      text: `Reported signs: ${form.symptoms.join(", ")}`,
-      provenance: "from your message",
-    });
-  }
-  if (form.hazards.length > 0) {
-    brief.push({
-      text: `Scene hazards: ${form.hazards.join(", ")}`,
-      provenance: "from your message",
-    });
-  }
+  pushJoinedLine(brief, "Reported signs", form.symptoms);
+  pushJoinedLine(brief, "Scene hazards", form.hazards);
   for (const fact of form.medicalNoteFacts) {
     brief.push({ text: `Medical history: ${fact}`, provenance: "from your notes" });
   }
-  if (timeline && timeline.length > 0) {
-    for (const event of timeline) {
-      brief.push({
-        text: `Timeline [${event.offsetLabel}]: ${event.summary} (${event.triageLevel})`,
-        provenance: "system safety",
-      });
-    }
+  for (const event of timeline ?? []) {
+    brief.push({
+      text: `Timeline [${event.offsetLabel}]: ${event.summary} (${event.triageLevel})`,
+      provenance: "system safety",
+    });
   }
   return brief;
 }
@@ -131,15 +117,8 @@ export function buildHandoverBrief(form, triageLevel, timeline) {
  * @param {import("./types.js").TimelineEvent[]} [params.timeline]
  * @returns {import("./types.js").CheckReport}
  */
-export function buildCheckReport({
-  requestId,
-  mode,
-  ruleScan,
-  verification,
-  guidanceIndex,
-  language,
-  timeline,
-}) {
+export function buildCheckReport(params) {
+  const { requestId, mode, ruleScan, verification, guidanceIndex, language, timeline } = params;
   const guidance = selectGuidance({
     guidanceIndex,
     primaryType: verification.incidentForm.incidentType,
@@ -147,7 +126,6 @@ export function buildCheckReport({
     triageLevel: verification.triageLevel,
     language,
   });
-
   return {
     requestId,
     mode,

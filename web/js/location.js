@@ -5,6 +5,21 @@
  */
 
 /**
+ * Map browser GeolocationPositionError code to a calm bystander message.
+ * @param {number} code
+ * @returns {string}
+ */
+function formatLocationError(code) {
+  if (code === 1) {
+    return "Location permission denied. You can type a landmark instead.";
+  }
+  if (code === 3) {
+    return "Location request timed out. You can type a landmark instead.";
+  }
+  return "Location is currently unavailable. You can type a landmark instead.";
+}
+
+/**
  * Initialize the explicit-click approximate location helper.
  * @param {Object} opts
  * @param {(line: string) => void} opts.onLocationAdded
@@ -38,12 +53,7 @@ export function initLocationHelper({ onLocationAdded, announce }) {
       },
       (err) => {
         btn.removeAttribute("aria-busy");
-        const msg =
-          err.code === 1
-            ? "Location permission denied. You can type a landmark instead."
-            : err.code === 3
-              ? "Location request timed out. You can type a landmark instead."
-              : "Location is currently unavailable. You can type a landmark instead.";
+        const msg = formatLocationError(err.code);
         previewEl.textContent = msg;
         announce(msg);
       },

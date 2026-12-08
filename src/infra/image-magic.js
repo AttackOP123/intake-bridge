@@ -9,6 +9,17 @@ import { AppError, ERROR_CODES } from "../domain/errors.js";
 
 const BASE64_RE = /^[A-Za-z0-9+/]+={0,2}$/;
 
+const PNG_HEADER = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
+
+/**
+ * Check PNG 8-byte signature against buffer start.
+ * @param {Buffer} buf
+ * @returns {boolean}
+ */
+function isPngHeader(buf) {
+  return PNG_HEADER.every((byte, idx) => buf[idx] === byte);
+}
+
 /**
  * Detect actual image MIME type from file header magic bytes.
  * @param {Buffer} buf
@@ -21,24 +32,33 @@ export function detectImageMimeFromBytes(buf) {
   if (buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) {
     return "image/jpeg";
   }
-  if (
-    buf[0] === 0x89 &&
-    buf[1] === 0x50 &&
-    buf[2] === 0x4e &&
-    buf[3] === 0x47 &&
-    buf[4] === 0x0d &&
-    buf[5] === 0x0a &&
-    buf[6] === 0x1a &&
-    buf[7] === 0x0a
-  ) {
+  if (isPngHeader(buf)) {
     return "image/png";
   }
   const riff = buf.subarray(0, 4).toString("ascii");
   const webp = buf.subarray(8, 12).toString("ascii");
-  if (riff === "RIFF" && webp === "WEBP") {
-    return "image/webp";
+  return riff === "RIFF" && webp === "WEBP" ? "image/webp" : null;
+}
+
+/**
+ * Validate base64 encoding string and decode raw bytes cleanly.
+ * @param {string | undefined} rawBase64
+ * @returns {{ cleanBase64: string, buffer: Buffer }}
+ */
+function decodeBoundedBase64(rawBase64) {
+  const cleanBase64 = typeof rawBase64 === "string" ? rawBase64.trim() : "";
+  if (!cleanBase64 || cleanBase64.length % 4 !== 0 || !BASE64_RE.test(cleanBase64)) {
+    throw new AppError(ERROR_CODES.INVALID_IMAGE, 400, "Invalid base64 image encoding.");
   }
-  return null;
+  const buffer = Buffer.from(cleanBase64, "base64");
+  if (buffer.length === 0 || buffer.length > INPUT_LIMITS.MAX_IMAGE_BYTES) {
+    throw new AppError(
+      ERROR_CODES.INVALID_IMAGE,
+      400,
+      `Image exceeds maximum allowed size of ${INPUT_LIMITS.MAX_IMAGE_BYTES} bytes.`
+    );
+  }
+  return { cleanBase64, buffer };
 }
 
 /**
@@ -53,18 +73,7 @@ export function validateImagePayload(image) {
   if (!INPUT_LIMITS.ALLOWED_IMAGE_MIME_TYPES.includes(/** @type {any} */ (image.mimeType))) {
     throw new AppError(ERROR_CODES.INVALID_IMAGE, 400, "Unsupported image MIME type.");
   }
-  const cleanBase64 = typeof image.dataBase64 === "string" ? image.dataBase64.trim() : "";
-  if (!cleanBase64 || cleanBase64.length % 4 !== 0 || !BASE64_RE.test(cleanBase64)) {
-    throw new AppError(ERROR_CODES.INVALID_IMAGE, 400, "Invalid base64 image encoding.");
-  }
-  const buffer = Buffer.from(cleanBase64, "base64");
-  if (buffer.length === 0 || buffer.length > INPUT_LIMITS.MAX_IMAGE_BYTES) {
-    throw new AppError(
-      ERROR_CODES.INVALID_IMAGE,
-      400,
-      `Image exceeds maximum allowed size of ${INPUT_LIMITS.MAX_IMAGE_BYTES} bytes.`
-    );
-  }
+  const { cleanBase64, buffer } = decodeBoundedBase64(image.dataBase64);
   const detectedMime = detectImageMimeFromBytes(buffer);
   if (!detectedMime || detectedMime !== image.mimeType) {
     throw new AppError(
@@ -73,9 +82,5 @@ export function validateImagePayload(image) {
       "Image bytes do not match a supported JPEG, PNG, or WebP header."
     );
   }
-  return {
-    mimeType: detectedMime,
-    dataBase64: cleanBase64,
-    byteLength: buffer.length,
-  };
+  return { mimeType: detectedMime, dataBase64: cleanBase64, byteLength: buffer.length };
 }

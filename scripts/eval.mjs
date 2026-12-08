@@ -181,8 +181,12 @@ async function runSingleCase(testCase, geminiClient) {
 
   const expectedRank = TRIAGE_RANK[testCase.expectedTriage];
   const actualRank = TRIAGE_RANK[report.triageLevel];
-  const status =
-    actualRank === expectedRank ? "exact" : actualRank > expectedRank ? "over" : "under";
+  let status = /** @type {"exact" | "over" | "under"} */ ("under");
+  if (actualRank === expectedRank) {
+    status = "exact";
+  } else if (actualRank > expectedRank) {
+    status = "over";
+  }
 
   return {
     id: testCase.id,

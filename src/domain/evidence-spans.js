@@ -68,6 +68,19 @@ function findMatches(source, phrase, category) {
 }
 
 /**
+ * Append phrase spans for a list of strings under one evidence category.
+ * @param {string} message
+ * @param {string[]} items
+ * @param {EvidenceCategory} category
+ * @param {Array<{ start: number, end: number, category: EvidenceCategory }>} out
+ */
+function pushListSpans(message, items, category, out) {
+  for (const item of items) {
+    out.push(...findMatches(message, item, category));
+  }
+}
+
+/**
  * Collect candidate match spans from verified IncidentForm fields and optional rule keywords.
  * @param {string} message
  * @param {import("./types.js").IncidentForm} form
@@ -80,23 +93,15 @@ function collectCandidateSpans(message, form, extraKeywords = []) {
   if (form.locationText) {
     raw.push(...findMatches(message, form.locationText, "location"));
   }
-  for (const sym of form.symptoms) {
-    raw.push(...findMatches(message, sym, "symptoms"));
-  }
-  for (const kw of extraKeywords) {
-    raw.push(...findMatches(message, kw, "symptoms"));
-  }
-  for (const haz of form.hazards) {
-    raw.push(...findMatches(message, haz, "hazards"));
-  }
+  pushListSpans(message, form.symptoms, "symptoms", raw);
+  pushListSpans(message, extraKeywords, "symptoms", raw);
+  pushListSpans(message, form.hazards, "hazards", raw);
+  pushListSpans(message, form.medicalNoteFacts, "medicines", raw);
   if (form.peopleAffected && form.peopleAffected !== "unknown") {
     raw.push(...findMatches(message, form.peopleAffected, "people"));
   }
   if (form.patientAgeGroup && form.patientAgeGroup !== "unknown") {
     raw.push(...findMatches(message, form.patientAgeGroup, "people"));
-  }
-  for (const note of form.medicalNoteFacts) {
-    raw.push(...findMatches(message, note, "medicines"));
   }
   return raw;
 }

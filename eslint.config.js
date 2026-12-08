@@ -52,79 +52,54 @@ const WORKER_GLOBALS = {
   URL: "readonly",
 };
 
+const BASE_RULES = {
+  "no-console": "error",
+  "no-unused-vars": ["error", { argsIgnorePattern: "^_" }],
+  "no-var": "error",
+  "prefer-const": "error",
+  eqeqeq: ["error", "always"],
+  curly: ["error", "all"],
+  "max-depth": ["error", 3],
+  "no-nested-ternary": "error",
+};
+
+const STRICT_QUALITY_RULES = {
+  ...BASE_RULES,
+  complexity: ["error", 10],
+  "max-params": ["error", 4],
+  "max-lines-per-function": ["error", { max: 40, skipBlankLines: true, skipComments: true }],
+  "max-lines": ["error", { max: 250, skipBlankLines: true, skipComments: true }],
+};
+
 export default [
-  {
-    ignores: ["dist/**", "coverage/**", "node_modules/**"],
-  },
+  { ignores: ["dist/**", "coverage/**", "node_modules/**"] },
   js.configs.recommended,
   {
-    files: ["src/**/*.js", "adapters/**/*.mjs", "scripts/**/*.mjs"],
-    languageOptions: {
-      ecmaVersion: 2024,
-      sourceType: "module",
-      globals: NODE_GLOBALS,
-    },
+    files: ["src/**/*.js", "adapters/**/*.mjs"],
+    languageOptions: { ecmaVersion: 2024, sourceType: "module", globals: NODE_GLOBALS },
+    rules: STRICT_QUALITY_RULES,
+  },
+  {
+    files: ["scripts/**/*.mjs"],
+    languageOptions: { ecmaVersion: 2024, sourceType: "module", globals: NODE_GLOBALS },
     rules: {
-      "no-console": "error",
-      "no-unused-vars": ["error", { argsIgnorePattern: "^_" }],
-      "no-var": "error",
-      "prefer-const": "error",
-      eqeqeq: ["error", "always"],
-      curly: ["error", "all"],
-      "max-depth": ["error", 3],
+      ...BASE_RULES,
       "max-lines-per-function": ["error", { max: 50, skipBlankLines: true, skipComments: true }],
     },
   },
   {
     files: ["web/js/**/*.js"],
-    languageOptions: {
-      ecmaVersion: 2024,
-      sourceType: "module",
-      globals: BROWSER_GLOBALS,
-    },
-    rules: {
-      "no-console": "error",
-      "no-unused-vars": ["error", { argsIgnorePattern: "^_" }],
-      "no-var": "error",
-      "prefer-const": "error",
-      eqeqeq: ["error", "always"],
-      curly: ["error", "all"],
-      "max-depth": ["error", 3],
-      "max-lines-per-function": ["error", { max: 50, skipBlankLines: true, skipComments: true }],
-    },
+    languageOptions: { ecmaVersion: 2024, sourceType: "module", globals: BROWSER_GLOBALS },
+    rules: STRICT_QUALITY_RULES,
   },
   {
     files: ["web/sw.js"],
-    languageOptions: {
-      ecmaVersion: 2024,
-      sourceType: "module",
-      globals: WORKER_GLOBALS,
-    },
-    rules: {
-      "no-console": "error",
-      "no-unused-vars": ["error", { argsIgnorePattern: "^_" }],
-      "no-var": "error",
-      "prefer-const": "error",
-      eqeqeq: ["error", "always"],
-      curly: ["error", "all"],
-      "max-depth": ["error", 3],
-    },
+    languageOptions: { ecmaVersion: 2024, sourceType: "module", globals: WORKER_GLOBALS },
+    rules: BASE_RULES,
   },
   {
     files: ["test/**/*.js"],
-    languageOptions: {
-      ecmaVersion: 2024,
-      sourceType: "module",
-      globals: NODE_GLOBALS,
-    },
-    rules: {
-      "no-console": "error",
-      "no-unused-vars": ["error", { argsIgnorePattern: "^_" }],
-      "no-var": "error",
-      "prefer-const": "error",
-      eqeqeq: ["error", "always"],
-      curly: ["error", "all"],
-      "max-depth": ["error", 3],
-    },
+    languageOptions: { ecmaVersion: 2024, sourceType: "module", globals: NODE_GLOBALS },
+    rules: BASE_RULES,
   },
 ];

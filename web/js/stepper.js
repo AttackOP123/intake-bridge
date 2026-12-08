@@ -9,6 +9,15 @@ import {
   formatStepperAnnouncement,
   updateStepperStage,
 } from "../domain/stepper.js";
+import { clearNode } from "./dom-utils.js";
+
+/** @type {Record<import("../domain/stepper.js").StepStatus, string>} */
+const STEP_PREFIX = {
+  done: "✓",
+  active: "…",
+  skipped: "–",
+  pending: "○",
+};
 
 /**
  * Render stepper list items safely via textContent.
@@ -19,21 +28,11 @@ function drawSteps(listEl, steps) {
   if (!listEl) {
     return;
   }
-  while (listEl.firstChild) {
-    listEl.removeChild(listEl.firstChild);
-  }
+  clearNode(listEl);
   for (const step of steps) {
     const li = document.createElement("li");
     li.className = `step-pill step-pill-${step.status}`;
-    const prefix =
-      step.status === "done"
-        ? "✓"
-        : step.status === "active"
-          ? "…"
-          : step.status === "skipped"
-            ? "–"
-            : "○";
-    li.textContent = `${prefix} ${step.label}`;
+    li.textContent = `${STEP_PREFIX[step.status]} ${step.label}`;
     listEl.append(li);
   }
 }

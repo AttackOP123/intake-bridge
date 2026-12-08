@@ -20,6 +20,25 @@ export const QUICK_QUESTIONS = Object.freeze([
   { id: "location", prompt: "Where are you right now?", kind: "text" },
 ]);
 
+/** @type {Record<"breathing" | "awake" | "heavyBleeding", Record<import("./types.js").TriState, string>>} */
+const TRI_STATE_SUMMARIES = Object.freeze({
+  breathing: {
+    no: "Person is not breathing.",
+    yes: "Breathing reported yes.",
+    unknown: "Breathing status not sure.",
+  },
+  awake: {
+    no: "Person is unconscious and not awake.",
+    yes: "Awake and responding.",
+    unknown: "Awake status not sure.",
+  },
+  heavyBleeding: {
+    yes: "Heavy bleeding reported.",
+    no: "No heavy bleeding reported.",
+    unknown: "Bleeding status not sure.",
+  },
+});
+
 /**
  * Build a concise human-readable summary string from Quick Mode answers.
  * @param {import("./types.js").QuickModeAnswers} answers
@@ -28,30 +47,12 @@ export const QUICK_QUESTIONS = Object.freeze([
 export function formatQuickModeSummary(answers) {
   /** @type {string[]} */
   const parts = [];
-  if (answers.breathing === "no") {
-    parts.push("Person is not breathing.");
-  } else if (answers.breathing === "yes") {
-    parts.push("Breathing reported yes.");
-  } else if (answers.breathing === "unknown") {
-    parts.push("Breathing status not sure.");
+  for (const field of /** @type {const} */ (["breathing", "awake", "heavyBleeding"])) {
+    const val = answers[field];
+    if (val && TRI_STATE_SUMMARIES[field][val]) {
+      parts.push(TRI_STATE_SUMMARIES[field][val]);
+    }
   }
-
-  if (answers.awake === "no") {
-    parts.push("Person is unconscious and not awake.");
-  } else if (answers.awake === "yes") {
-    parts.push("Awake and responding.");
-  } else if (answers.awake === "unknown") {
-    parts.push("Awake status not sure.");
-  }
-
-  if (answers.heavyBleeding === "yes") {
-    parts.push("Heavy bleeding reported.");
-  } else if (answers.heavyBleeding === "no") {
-    parts.push("No heavy bleeding reported.");
-  } else if (answers.heavyBleeding === "unknown") {
-    parts.push("Bleeding status not sure.");
-  }
-
   if (answers.peopleHurt) {
     parts.push(`People affected: ${answers.peopleHurt}.`);
   }

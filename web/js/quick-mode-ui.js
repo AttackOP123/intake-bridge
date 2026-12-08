@@ -5,6 +5,9 @@
  */
 
 import { QUICK_QUESTIONS } from "../domain/quick-mode.js";
+import { clearNode, makeSpriteIcon } from "./dom-utils.js";
+
+const QUICK_LOCATION_MAX_CHARS = 160;
 
 /** @type {readonly { id: string, label: string, icon: string, tone: string, summary: string }[]} */
 const INCIDENT_TILES = Object.freeze([
@@ -66,21 +69,18 @@ const INCIDENT_TILES = Object.freeze([
   },
 ]);
 
-/**
- * Create an inline SVG sprite reference icon.
- * @param {string} symbolId
- * @returns {SVGSVGElement}
- */
-function makeSvgIcon(symbolId) {
-  const ns = "http://www.w3.org/2000/svg";
-  const svg = /** @type {SVGSVGElement} */ (document.createElementNS(ns, "svg"));
-  svg.setAttribute("class", "icon icon-lg");
-  svg.setAttribute("aria-hidden", "true");
-  const use = document.createElementNS(ns, "use");
-  use.setAttribute("href", `#${symbolId}`);
-  svg.append(use);
-  return svg;
-}
+const TRISTATE_CHOICES = [
+  { label: "Yes", value: "yes" },
+  { label: "No", value: "no" },
+  { label: "Not sure", value: "unknown" },
+];
+
+const COUNT_CHOICES = [
+  { label: "1 person", value: "1" },
+  { label: "2 to 5 people", value: "2-5" },
+  { label: "More than 5", value: "5+" },
+  { label: "Not sure", value: "unknown" },
+];
 
 /**
  * Render the 8 visual incident-type picker tiles (usable without reading).
@@ -91,16 +91,14 @@ function renderIncidentTiles(onSelectTile) {
   if (!grid) {
     return;
   }
-  while (grid.firstChild) {
-    grid.removeChild(grid.firstChild);
-  }
+  clearNode(grid);
   for (const tile of INCIDENT_TILES) {
     const btn = document.createElement("button");
     btn.type = "button";
     btn.className = `incident-tile ${tile.tone}`;
     const label = document.createElement("span");
     label.textContent = tile.label;
-    btn.append(makeSvgIcon(tile.icon), label);
+    btn.append(makeSpriteIcon(tile.icon, "icon icon-lg"), label);
     btn.addEventListener("click", () => onSelectTile(tile.summary));
     grid.append(btn);
   }
@@ -132,7 +130,7 @@ function renderLocationStep(optionsEl, onPick) {
   const input = document.createElement("input");
   input.type = "text";
   input.id = "qm-location-input";
-  input.maxLength = 160;
+  input.maxLength = QUICK_LOCATION_MAX_CHARS;
   input.placeholder = "Street, landmark, room, or leave blank";
   input.setAttribute("aria-label", "Where are you right now?");
   const doneBtn = document.createElement("button");
@@ -146,52 +144,25 @@ function renderLocationStep(optionsEl, onPick) {
 
 /**
  * Render one question screen of Guided Quick Mode.
- * @param {Object} args
- * @param {number} args.stepIndex
- * @param {HTMLElement} args.progressEl
- * @param {HTMLElement} args.promptEl
- * @param {HTMLElement} args.optionsEl
- * @param {HTMLButtonElement} args.backBtn
- * @param {(val: string) => void} args.onPick
- * @param {(msg: string) => void} args.announce
+ * @param {{ stepIndex: number, onPick: (val: string) => void, announce: (msg: string) => void }} args
  */
-function drawQuestionStep({
-  stepIndex,
-  progressEl,
-  promptEl,
-  optionsEl,
-  backBtn,
-  onPick,
-  announce,
-}) {
+function drawQuestionStep({ stepIndex, onPick, announce }) {
+  const promptEl = document.getElementById("qm-prompt");
+  const progressEl = document.getElementById("qm-progress");
+  const optionsEl = document.getElementById("qm-options");
+  const backBtn = /** @type {HTMLButtonElement | null} */ (document.getElementById("qm-back-btn"));
+  if (!promptEl || !progressEl || !optionsEl || !backBtn) {
+    return;
+  }
   const q = QUICK_QUESTIONS[stepIndex];
   progressEl.textContent = `Question ${stepIndex + 1} of ${QUICK_QUESTIONS.length}`;
   promptEl.textContent = q.prompt;
-  while (optionsEl.firstChild) {
-    optionsEl.removeChild(optionsEl.firstChild);
-  }
+  clearNode(optionsEl);
   backBtn.disabled = stepIndex === 0;
   if (q.kind === "tristate") {
-    renderButtonChoices(
-      optionsEl,
-      [
-        { label: "Yes", value: "yes" },
-        { label: "No", value: "no" },
-        { label: "Not sure", value: "unknown" },
-      ],
-      onPick
-    );
+    renderButtonChoices(optionsEl, TRISTATE_CHOICES, onPick);
   } else if (q.kind === "count") {
-    renderButtonChoices(
-      optionsEl,
-      [
-        { label: "1 person", value: "1" },
-        { label: "2 to 5 people", value: "2-5" },
-        { label: "More than 5", value: "5+" },
-        { label: "Not sure", value: "unknown" },
-      ],
-      onPick
-    );
+    renderButtonChoices(optionsEl, COUNT_CHOICES, onPick);
   } else {
     renderLocationStep(optionsEl, onPick);
   }
@@ -215,52 +186,10 @@ function storeQuickAnswer(answers, id, value) {
 }
 
 /**
- * Wire toggle, back, and incident tile listeners for Quick Mode.
- * @param {Object} args
- * @param {HTMLElement} args.toggleBtn
- * @param {HTMLElement} args.panel
- * @param {() => void} args.openQuickPanel
- * @param {() => void} args.stepBack
- * @param {(summary: string) => void} args.onTile
- */
-function bindQuickModeControls({ toggleBtn, panel, openQuickPanel, stepBack, onTile }) {
-  renderIncidentTiles(onTile);
-  toggleBtn.addEventListener("click", () => {
-    const open = !panel.classList.contains("hidden");
-    if (open) {
-      panel.classList.add("hidden");
-      toggleBtn.setAttribute("aria-expanded", "false");
-    } else {
-      openQuickPanel();
-    }
-  });
-  document.getElementById("qm-back-btn")?.addEventListener("click", stepBack);
-}
-
-/**
- * Draw the active quick-mode question using cached DOM nodes.
- * @param {number} stepIndex
- * @param {(val: string) => void} onPick
- * @param {(msg: string) => void} announce
- */
-function renderQuickStepById(stepIndex, onPick, announce) {
-  const promptEl = document.getElementById("qm-prompt");
-  const progressEl = document.getElementById("qm-progress");
-  const optionsEl = document.getElementById("qm-options");
-  const backBtn = /** @type {HTMLButtonElement | null} */ (document.getElementById("qm-back-btn"));
-  if (promptEl && progressEl && optionsEl && backBtn) {
-    drawQuestionStep({ stepIndex, progressEl, promptEl, optionsEl, backBtn, onPick, announce });
-  }
-}
-
-/**
  * Bind Escape and browser Back-button (popstate) handlers for Quick Mode.
- * @param {HTMLElement} panel
- * @param {() => number} getStep
- * @param {() => void} stepBack
- * @param {(returnFocus: boolean) => void} closePanel
+ * @param {{ panel: HTMLElement, getStep: () => number, stepBack: () => void, closePanel: (rf: boolean) => void }} args
  */
-function bindQuickModeNavKeys(panel, getStep, stepBack, closePanel) {
+function bindQuickModeNavKeys({ panel, getStep, stepBack, closePanel }) {
   document.addEventListener("keydown", (ev) => {
     if (ev.key === "Escape" && !panel.classList.contains("hidden")) {
       ev.preventDefault();
@@ -281,13 +210,9 @@ function bindQuickModeNavKeys(panel, getStep, stepBack, closePanel) {
 
 /**
  * Manage step progression and visibility transitions for Quick Mode.
- * @param {HTMLElement} toggleBtn
- * @param {HTMLElement} panel
- * @param {import("../../src/domain/types.js").QuickModeAnswers} answers
- * @param {(val: string) => void} onPick
- * @param {(msg: string) => void} announce
+ * @param {{ toggleBtn: HTMLElement, panel: HTMLElement, answers: import("../../src/domain/types.js").QuickModeAnswers, onPick: (v: string) => void, announce: (m: string) => void }} args
  */
-function createQuickController(toggleBtn, panel, answers, onPick, announce) {
+function createQuickController({ toggleBtn, panel, answers, onPick, announce }) {
   const state = { stepIndex: 0, incidentHint: "" };
   const closePanel = (/** @type {boolean} */ returnFocus) => {
     panel.classList.add("hidden");
@@ -304,12 +229,12 @@ function createQuickController(toggleBtn, panel, answers, onPick, announce) {
     toggleBtn.setAttribute("aria-expanded", "true");
     state.stepIndex = 0;
     window.history.pushState({ quickModeStep: 0 }, "");
-    renderQuickStepById(state.stepIndex, onPick, announce);
+    drawQuestionStep({ stepIndex: state.stepIndex, onPick, announce });
   };
   const stepBack = () => {
     if (state.stepIndex > 0) {
       state.stepIndex -= 1;
-      renderQuickStepById(state.stepIndex, onPick, announce);
+      drawQuestionStep({ stepIndex: state.stepIndex, onPick, announce });
     }
   };
   return { state, closePanel, openPanel, stepBack };
@@ -329,30 +254,33 @@ export function initQuickMode({ onComplete, announce }) {
   }
   /** @type {import("../../src/domain/types.js").QuickModeAnswers} */
   const answers = {};
-  const ctrl = createQuickController(toggleBtn, panel, answers, (value) => onPick(value), announce);
   const onPick = (/** @type {string} */ value) => {
     storeQuickAnswer(answers, QUICK_QUESTIONS[ctrl.state.stepIndex].id, value);
     if (ctrl.state.stepIndex + 1 < QUICK_QUESTIONS.length) {
       ctrl.state.stepIndex += 1;
       window.history.pushState({ quickModeStep: ctrl.state.stepIndex }, "");
-      renderQuickStepById(ctrl.state.stepIndex, onPick, announce);
+      drawQuestionStep({ stepIndex: ctrl.state.stepIndex, onPick, announce });
       return;
     }
     ctrl.closePanel(false);
     onComplete({ ...answers }, ctrl.state.incidentHint);
   };
-  bindQuickModeNavKeys(panel, () => ctrl.state.stepIndex, ctrl.stepBack, ctrl.closePanel);
-  bindQuickModeControls({
-    toggleBtn,
+  const ctrl = createQuickController({ toggleBtn, panel, answers, onPick, announce });
+  bindQuickModeNavKeys({
     panel,
-    openQuickPanel: ctrl.openPanel,
+    getStep: () => ctrl.state.stepIndex,
     stepBack: ctrl.stepBack,
-    onTile: (summary) => {
-      ctrl.state.incidentHint = summary;
-      announce(`Selected ${summary}.`);
-      if (panel.classList.contains("hidden")) {
-        ctrl.openPanel();
-      }
-    },
+    closePanel: ctrl.closePanel,
   });
+  renderIncidentTiles((summary) => {
+    ctrl.state.incidentHint = summary;
+    announce(`Selected ${summary}.`);
+    if (panel.classList.contains("hidden")) {
+      ctrl.openPanel();
+    }
+  });
+  toggleBtn.addEventListener("click", () =>
+    panel.classList.contains("hidden") ? ctrl.openPanel() : ctrl.closePanel(false)
+  );
+  document.getElementById("qm-back-btn")?.addEventListener("click", ctrl.stepBack);
 }

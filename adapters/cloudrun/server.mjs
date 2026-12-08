@@ -4,37 +4,21 @@
  * @module adapters/cloudrun/server
  */
 
-import { createReadStream, existsSync, statSync } from "node:fs";
 import http from "node:http";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { INPUT_LIMITS } from "../../src/domain/config.js";
-import { AppError, ERROR_CODES, toProblemJson } from "../../src/domain/errors.js";
+import { AppError, ERROR_CODES } from "../../src/domain/errors.js";
 import {
-  SECURITY_HEADERS,
   createRuntime,
   handleWebCheckRequest,
   handleWebHealthRequest,
   resolveRequestId,
 } from "../netlify/http-adapter.mjs";
+import { sendProblemResponse, serveStaticFile } from "./static.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 const DEFAULT_DIST = path.join(ROOT, "dist");
-
-/** @type {Record<string, string>} */
-const MIME_TYPES = Object.freeze({
-  ".html": "text/html; charset=utf-8",
-  ".js": "application/javascript; charset=utf-8",
-  ".mjs": "application/javascript; charset=utf-8",
-  ".css": "text/css; charset=utf-8",
-  ".json": "application/json; charset=utf-8",
-  ".webmanifest": "application/manifest+json; charset=utf-8",
-  ".svg": "image/svg+xml",
-  ".png": "image/png",
-  ".ico": "image/x-icon",
-});
-
-const HASHED_ASSET_RE = /\.[a-f0-9]{8}\.(js|css)$/i;
 
 /**
  * Collect Node IncomingMessage body while enforcing strict byte cap.
@@ -91,81 +75,45 @@ async function sendWebResponse(res, webRes) {
     headers[key] = value;
   });
   res.writeHead(webRes.status, headers);
-  const text = await webRes.text();
-  res.end(text);
+  res.end(await webRes.text());
 }
 
 /**
- * Send an application/problem+json response with security headers.
- * @param {http.ServerResponse} res
- * @param {AppError | unknown} err
- * @param {string} requestId
+ * Convert Node headers to Web Headers and resolve client IP for API routing.
+ * @param {http.IncomingMessage} req
+ * @returns {{ headers: Headers, clientIp: string }}
  */
-function sendProblemResponse(res, err, requestId) {
-  const problem = toProblemJson(err, requestId);
-  res.writeHead(problem.status, {
-    ...SECURITY_HEADERS,
-    "Content-Type": "application/problem+json; charset=utf-8",
-    "X-Request-Id": requestId,
-  });
-  res.end(JSON.stringify(problem));
+function extractRequestMeta(req) {
+  const headers = new Headers();
+  for (const [k, v] of Object.entries(req.headers)) {
+    if (typeof v === "string") {
+      headers.set(k, v);
+    }
+  }
+  const fwd = req.headers["x-forwarded-for"];
+  const ip = typeof fwd === "string" && fwd.trim() ? fwd.split(",")[0].trim() : "";
+  return { headers, clientIp: ip || req.socket.remoteAddress || "unknown" };
 }
 
 /**
- * Serve one static file from distDir with traversal protection and cache headers.
- * @param {string} urlPath
- * @param {string} distDir
- * @param {http.ServerResponse} res
- * @param {string} requestId
+ * Handle /api/v1/check Node request safely and forward to Web handler.
+ * @param {{ req: http.IncomingMessage, res: http.ServerResponse, urlObj: URL, runtime: ReturnType<typeof createRuntime>, requestId: string }} ctx
  */
-function serveStaticFile(urlPath, distDir, res, requestId) {
-  let cleanPath;
+async function handleNodeCheck({ req, res, urlObj, runtime, requestId }) {
   try {
-    cleanPath = decodeURIComponent(urlPath.split("?")[0]);
-  } catch {
-    sendProblemResponse(
-      res,
-      new AppError(ERROR_CODES.VALIDATION_ERROR, 400, "Malformed request path."),
-      requestId
-    );
-    return;
+    const { headers, clientIp } = extractRequestMeta(req);
+    const method = req.method ?? "GET";
+    const hasBody = method === "POST" || method === "PUT" || method === "PATCH";
+    const body = hasBody ? await readNodeBody(req) : undefined;
+    const webReq = new Request(urlObj.toString(), {
+      method,
+      headers,
+      ...(body !== undefined ? { body } : {}),
+    });
+    await sendWebResponse(res, await handleWebCheckRequest(webReq, runtime, clientIp));
+  } catch (err) {
+    sendProblemResponse(res, err, requestId);
   }
-  const relative = cleanPath === "/" ? "index.html" : cleanPath.replace(/^\/+/, "");
-  const resolved = path.resolve(distDir, relative);
-  if (!resolved.startsWith(distDir + path.sep) && resolved !== path.join(distDir, "index.html")) {
-    sendProblemResponse(
-      res,
-      new AppError(ERROR_CODES.NOT_FOUND, 404, "File not found."),
-      requestId
-    );
-    return;
-  }
-
-  let filePath = resolved;
-  if (!existsSync(filePath) || statSync(filePath).isDirectory()) {
-    filePath = path.join(distDir, "index.html");
-  }
-  if (!existsSync(filePath)) {
-    res.writeHead(404, { ...SECURITY_HEADERS, "X-Request-Id": requestId });
-    res.end("Not found");
-    return;
-  }
-
-  const ext = path.extname(filePath).toLowerCase();
-  const baseName = path.basename(filePath);
-  const cacheControl = HASHED_ASSET_RE.test(baseName)
-    ? "public, max-age=31536000, immutable"
-    : ext === ".html" || baseName === "sw.js"
-      ? "no-cache"
-      : "public, max-age=3600";
-
-  res.writeHead(200, {
-    ...SECURITY_HEADERS,
-    "Content-Type": MIME_TYPES[ext] ?? "application/octet-stream",
-    "Cache-Control": cacheControl,
-    "X-Request-Id": requestId,
-  });
-  createReadStream(filePath).pipe(res);
 }
 
 /**
@@ -177,44 +125,18 @@ function serveStaticFile(urlPath, distDir, res, requestId) {
  */
 async function routeNodeRequest(req, res, runtime, distDir) {
   const urlObj = new URL(req.url ?? "/", "http://localhost");
-  const requestId = resolveRequestId(
-    typeof req.headers["x-request-id"] === "string" ? req.headers["x-request-id"] : undefined
-  );
-  const headers = new Headers();
-  for (const [k, v] of Object.entries(req.headers)) {
-    if (typeof v === "string") {
-      headers.set(k, v);
-    }
-  }
-
+  const rawId = req.headers["x-request-id"];
+  const requestId = resolveRequestId(typeof rawId === "string" ? rawId : undefined);
   if (urlObj.pathname === "/api/v1/health") {
+    const { headers } = extractRequestMeta(req);
     const webReq = new Request(urlObj.toString(), { method: req.method ?? "GET", headers });
     await sendWebResponse(res, handleWebHealthRequest(webReq, runtime));
     return;
   }
-
   if (urlObj.pathname === "/api/v1/check") {
-    try {
-      const hasBody = req.method === "POST" || req.method === "PUT" || req.method === "PATCH";
-      const body = hasBody ? await readNodeBody(req) : undefined;
-      const webReq = new Request(urlObj.toString(), {
-        method: req.method ?? "GET",
-        headers,
-        ...(body !== undefined ? { body } : {}),
-      });
-      const clientIp =
-        (typeof req.headers["x-forwarded-for"] === "string"
-          ? req.headers["x-forwarded-for"].split(",")[0].trim()
-          : undefined) ??
-        req.socket.remoteAddress ??
-        "unknown";
-      await sendWebResponse(res, await handleWebCheckRequest(webReq, runtime, clientIp));
-    } catch (err) {
-      sendProblemResponse(res, err, requestId);
-    }
+    await handleNodeCheck({ req, res, urlObj, runtime, requestId });
     return;
   }
-
   serveStaticFile(urlObj.pathname, distDir, res, requestId);
 }
 
@@ -245,7 +167,6 @@ if (isEntrypoint) {
       latencyMs: 0,
     });
   });
-
   const shutdown = () => {
     server.close(() => {
       process.exit(0);

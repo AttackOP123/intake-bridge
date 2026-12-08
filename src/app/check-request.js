@@ -55,6 +55,26 @@ function parseQuickMode(raw) {
 }
 
 /**
+ * Validate one user-confirmed override field entry.
+ * @param {string} key
+ * @param {unknown} val
+ * @returns {string}
+ */
+function validateOverrideEntry(key, val) {
+  if (typeof val !== "string") {
+    throw new AppError(ERROR_CODES.VALIDATION_ERROR, 400, `Invalid override for ${key}.`);
+  }
+  if (key === "incidentType" && !INCIDENT_SET.has(/** @type {any} */ (val))) {
+    throw new AppError(ERROR_CODES.VALIDATION_ERROR, 400, "Invalid override incidentType.");
+  }
+  const triKeys = key === "conscious" || key === "breathing" || key === "bleeding";
+  if (triKeys && !TRI_STATE_SET.has(/** @type {any} */ (val))) {
+    throw new AppError(ERROR_CODES.VALIDATION_ERROR, 400, `Invalid override ${key}.`);
+  }
+  return sanitizeText(val, INPUT_LIMITS.MAX_LOCATION_CHARS);
+}
+
+/**
  * Validate optional user override fields for Re-check requests.
  * @param {unknown} raw
  * @returns {Record<string, string> | undefined}
@@ -66,23 +86,10 @@ function parseConfirmedOverrides(raw) {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
     throw new AppError(ERROR_CODES.VALIDATION_ERROR, 400, "confirmedOverrides must be an object.");
   }
-  const obj = /** @type {Record<string, unknown>} */ (raw);
   /** @type {Record<string, string>} */
   const out = {};
-  for (const [key, val] of Object.entries(obj)) {
-    if (typeof val !== "string") {
-      throw new AppError(ERROR_CODES.VALIDATION_ERROR, 400, `Invalid override for ${key}.`);
-    }
-    if (key === "incidentType" && !INCIDENT_SET.has(/** @type {any} */ (val))) {
-      throw new AppError(ERROR_CODES.VALIDATION_ERROR, 400, "Invalid override incidentType.");
-    }
-    if (
-      (key === "conscious" || key === "breathing" || key === "bleeding") &&
-      !TRI_STATE_SET.has(/** @type {any} */ (val))
-    ) {
-      throw new AppError(ERROR_CODES.VALIDATION_ERROR, 400, `Invalid override ${key}.`);
-    }
-    out[key] = sanitizeText(val, 160);
+  for (const [key, val] of Object.entries(/** @type {Record<string, unknown>} */ (raw))) {
+    out[key] = validateOverrideEntry(key, val);
   }
   return out;
 }

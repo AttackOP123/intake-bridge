@@ -6,15 +6,17 @@
 
 /**
  * Create a configured SpeechRecognition instance wired to targetInput.
- * @param {any} SpeechCtor
- * @param {string} lang
- * @param {HTMLTextAreaElement} targetInput
- * @param {() => void} onStart
- * @param {() => void} onEnd
- * @param {() => void} onTranscriptChange
+ * @param {{
+ *   SpeechCtor: any,
+ *   lang: string,
+ *   targetInput: HTMLTextAreaElement,
+ *   onStart: () => void,
+ *   onEnd: () => void,
+ *   onTranscriptChange: () => void
+ * }} opts
  * @returns {any}
  */
-function createSession(SpeechCtor, lang, targetInput, onStart, onEnd, onTranscriptChange) {
+function createSession({ SpeechCtor, lang, targetInput, onStart, onEnd, onTranscriptChange }) {
   const recognition = new SpeechCtor();
   recognition.lang = lang;
   recognition.interimResults = false;
@@ -65,6 +67,43 @@ function resolveVoiceElements() {
 }
 
 /**
+ * Start a Web Speech recognition session on speakBtn tap.
+ * @param {{
+ *   session: { active: boolean, recognition: any },
+ *   SpeechCtor: any,
+ *   speakBtn: HTMLButtonElement,
+ *   langSelect: HTMLSelectElement,
+ *   targetInput: HTMLTextAreaElement,
+ *   announce: (msg: string) => void,
+ *   onTranscriptChange: () => void,
+ *   stopListening: () => void
+ * }} ctx
+ */
+function handleSpeakClick(ctx) {
+  if (ctx.session.active && ctx.session.recognition) {
+    ctx.stopListening();
+    return;
+  }
+  ctx.session.recognition = createSession({
+    SpeechCtor: ctx.SpeechCtor,
+    lang: ctx.langSelect.value || "en-IN",
+    targetInput: ctx.targetInput,
+    onStart: () => {
+      ctx.session.active = true;
+      setSpeakUi(ctx.speakBtn, true);
+      ctx.announce("Listening for speech dictation.");
+    },
+    onEnd: () => {
+      ctx.session.active = false;
+      ctx.session.recognition = null;
+      setSpeakUi(ctx.speakBtn, false);
+    },
+    onTranscriptChange: ctx.onTranscriptChange,
+  });
+  ctx.session.recognition.start();
+}
+
+/**
  * Initialize voice dictation controls when browser speech recognition exists.
  * @param {Object} opts
  * @param {HTMLTextAreaElement} opts.targetInput
@@ -78,49 +117,36 @@ export function initVoiceDictation({ targetInput, announce, onTranscriptChange }
     return undefined;
   }
   const { SpeechCtor, container, speakBtn, langSelect } = dom;
-
   container.classList.remove("hidden");
-  let active = false;
-  /** @type {any} */
-  let recognition = null;
+  /** @type {{ active: boolean, recognition: any }} */
+  const session = { active: false, recognition: null };
 
-  const resetUi = () => {
-    active = false;
-    recognition = null;
-    setSpeakUi(speakBtn, false);
-  };
   const stopListening = () => {
-    if (!active && !recognition) {
+    if (!session.active && !session.recognition) {
       return;
     }
     try {
-      recognition?.stop();
+      session.recognition?.stop();
     } catch {
       /* already stopped */
     }
-    resetUi();
+    session.active = false;
+    session.recognition = null;
+    setSpeakUi(speakBtn, false);
     announce("Voice dictation stopped.");
   };
 
-  speakBtn.addEventListener("click", () => {
-    if (active && recognition) {
-      stopListening();
-      return;
-    }
-    recognition = createSession(
+  speakBtn.addEventListener("click", () =>
+    handleSpeakClick({
+      session,
       SpeechCtor,
-      langSelect.value || "en-IN",
+      speakBtn,
+      langSelect,
       targetInput,
-      () => {
-        active = true;
-        setSpeakUi(speakBtn, true);
-        announce("Listening for speech dictation.");
-      },
-      resetUi,
-      onTranscriptChange
-    );
-    recognition.start();
-  });
-
+      announce,
+      onTranscriptChange,
+      stopListening,
+    })
+  );
   return { stop: stopListening };
 }

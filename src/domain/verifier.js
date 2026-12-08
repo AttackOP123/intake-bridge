@@ -1,75 +1,36 @@
 /**
  * Safety-critical deterministic verifier for Intake Bridge.
- * Enforces evidence spans, schema validity, triage monotonicity, and follow-up limits.
+ * Enforces schema validity, triage monotonicity, follow-up limits, and contradiction detection.
  * @module domain/verifier
  */
 
+import { INCIDENT_TYPES, INPUT_LIMITS, TRIAGE_ORDER, TRIAGE_RANK, TRI_STATES } from "./config.js";
+import { maxTriage } from "./rules.js";
 import {
-  INCIDENT_TYPES,
-  INPUT_LIMITS,
-  PHOTO_OBSERVATIONS,
-  PHOTO_OBSERVATION_FLOORS,
-  TRIAGE_ORDER,
-  TRIAGE_RANK,
-  TRI_STATES,
-} from "./config.js";
-import { maxTriage, sanitizeText } from "./rules.js";
+  collectPhotoConfirmations,
+  filterEvidenceList,
+  normalizeForEvidence,
+  resolveScalarFields,
+  resolveTriState,
+} from "./verifier-evidence.js";
 
 const INCIDENT_TYPE_SET = new Set(INCIDENT_TYPES);
 const TRI_STATE_SET = new Set(TRI_STATES);
 const TRIAGE_SET = new Set(TRIAGE_ORDER);
-const PHOTO_OBS_SET = new Set(PHOTO_OBSERVATIONS);
-
-/** @type {Record<import("./types.js").PhotoObservation, string>} */
-const PHOTO_PROMPTS = Object.freeze({
-  visible_smoke_or_fire: "AI saw this in your photo: visible smoke or fire. Is that right?",
-  visible_heavy_bleeding: "AI saw this in your photo: visible heavy bleeding. Is that right?",
-  vehicle_collision: "AI saw this in your photo: a vehicle collision. Is that right?",
-  deep_water: "AI saw this in your photo: deep water or flooding. Is that right?",
-  snake_present: "AI saw this in your photo: a snake nearby. Is that right?",
-  person_on_ground: "AI saw this in your photo: a person on the ground. Is that right?",
-  none_visible: "AI saw no clear emergency hazard in your photo. Is that right?",
-});
 
 /**
- * Normalize text for case-insensitive evidence-span matching.
- * @param {string} value
- * @returns {string}
- */
-function normalizeForEvidence(value) {
-  return value
-    .toLowerCase()
-    .replace(/[^\p{L}\p{N}\s]/gu, " ")
-    .replace(/\s+/g, " ")
-    .trim();
-}
-
-/**
- * Check whether a model-extracted string is supported by the user's source text.
- * Supports exact normalized substring and >= 65% token overlap for minor variations.
- * @param {string} candidate
- * @param {string} normalizedSource
+ * Check whether an untrusted extraction carries valid enum values.
+ * @param {Record<string, unknown>} obj
  * @returns {boolean}
  */
-function hasEvidenceInText(candidate, normalizedSource) {
-  const normCandidate = normalizeForEvidence(candidate);
-  if (!normCandidate) {
-    return false;
-  }
-  if (normalizedSource.includes(normCandidate)) {
-    return true;
-  }
-  const tokens = normCandidate.split(" ").filter((tok) => tok.length >= 3);
-  if (tokens.length === 0) {
-    return false;
-  }
-  let matched = 0;
-  for (const tok of tokens) {
-    if (normalizedSource.includes(tok)) {
-      matched += 1;
-    }
-  }
-  return matched / tokens.length >= 0.65;
+function hasValidCoreEnums(obj) {
+  return (
+    INCIDENT_TYPE_SET.has(/** @type {any} */ (obj.incident_type)) &&
+    TRI_STATE_SET.has(/** @type {any} */ (obj.conscious)) &&
+    TRI_STATE_SET.has(/** @type {any} */ (obj.breathing)) &&
+    TRI_STATE_SET.has(/** @type {any} */ (obj.bleeding)) &&
+    TRIAGE_SET.has(/** @type {any} */ (obj.suggested_triage))
+  );
 }
 
 /**
@@ -82,13 +43,7 @@ export function isValidExtraction(raw) {
     return false;
   }
   const obj = /** @type {Record<string, unknown>} */ (raw);
-  const validEnums =
-    INCIDENT_TYPE_SET.has(/** @type {any} */ (obj.incident_type)) &&
-    TRI_STATE_SET.has(/** @type {any} */ (obj.conscious)) &&
-    TRI_STATE_SET.has(/** @type {any} */ (obj.breathing)) &&
-    TRI_STATE_SET.has(/** @type {any} */ (obj.bleeding)) &&
-    TRIAGE_SET.has(/** @type {any} */ (obj.suggested_triage));
-  if (!validEnums) {
+  if (!hasValidCoreEnums(obj)) {
     return false;
   }
   return (
@@ -134,107 +89,6 @@ export function evaluateQuickModeFloor(quickMode) {
     reasons.push("Quick check: uncertain status treated as urgent until checked.");
   }
   return { floor, reasons };
-}
-
-/**
- * Filter extracted list items against source evidence, recording dropped items.
- * @param {unknown[]} items
- * @param {string} normalizedSource
- * @param {string[]} droppedOut
- * @returns {string[]}
- */
-function filterEvidenceList(items, normalizedSource, droppedOut) {
-  /** @type {string[]} */
-  const kept = [];
-  for (const item of items) {
-    const clean = sanitizeText(String(item ?? ""), 160);
-    if (!clean) {
-      continue;
-    }
-    if (hasEvidenceInText(clean, normalizedSource)) {
-      kept.push(clean);
-    } else {
-      droppedOut.push(clean);
-    }
-  }
-  return kept;
-}
-
-/**
- * Verify a single extracted string field against source text, recording ungrounded text.
- * @param {string} rawValue
- * @param {number} maxLen
- * @param {string} normSource
- * @param {string[]} notFoundInMessage
- * @returns {string}
- */
-function pickVerifiedText(rawValue, maxLen, normSource, notFoundInMessage) {
-  const clean = sanitizeText(rawValue, maxLen);
-  if (!clean) {
-    return "";
-  }
-  if (hasEvidenceInText(clean, normSource)) {
-    return clean;
-  }
-  notFoundInMessage.push(clean);
-  return "";
-}
-
-/**
- * Resolve a tri-state vital sign with user overrides > quick mode > rule scan > Gemini.
- * @param {string} label
- * @param {import("./types.js").TriState | undefined} overrideVal
- * @param {import("./types.js").TriState | undefined} quickVal
- * @param {import("./types.js").TriState} ruleVal
- * @param {import("./types.js").TriState | undefined} modelVal
- * @param {string[]} contradictions
- * @returns {import("./types.js").TriState}
- */
-function resolveTriState(label, overrideVal, quickVal, ruleVal, modelVal, contradictions) {
-  if (overrideVal && TRI_STATE_SET.has(overrideVal)) {
-    return overrideVal;
-  }
-  const userBest =
-    quickVal && quickVal !== "unknown" ? quickVal : ruleVal !== "unknown" ? ruleVal : "unknown";
-  if (userBest !== "unknown" && modelVal && modelVal !== "unknown" && userBest !== modelVal) {
-    contradictions.push(
-      `Conflicting ${label} status: your input indicates "${userBest}", while extraction read "${modelVal}". Using your input.`
-    );
-    return userBest;
-  }
-  if (userBest !== "unknown") {
-    return userBest;
-  }
-  return modelVal && TRI_STATE_SET.has(modelVal) ? modelVal : "unknown";
-}
-
-/**
- * Collect photo confirmation prompts and compute photo triage floor.
- * @param {import("./types.js").PhotoObservation[]} observations
- * @param {Set<string>} confirmedSet
- * @param {string[]} reasons
- * @returns {{ photoConfirmations: import("./types.js").PhotoConfirmationItem[], photoFloor: import("./types.js").TriageLevel }}
- */
-function collectPhotoConfirmations(observations, confirmedSet, reasons) {
-  /** @type {import("./types.js").PhotoConfirmationItem[]} */
-  const photoConfirmations = [];
-  /** @type {import("./types.js").TriageLevel} */
-  let photoFloor = "non_urgent";
-  for (const obs of observations) {
-    if (!PHOTO_OBS_SET.has(obs) || obs === "none_visible") {
-      continue;
-    }
-    const impliedFloor = PHOTO_OBSERVATION_FLOORS[obs];
-    photoFloor = maxTriage(photoFloor, impliedFloor);
-    photoConfirmations.push({
-      observation: obs,
-      confirmed: confirmedSet.has(obs),
-      impliedFloor,
-      promptText: PHOTO_PROMPTS[obs],
-    });
-    reasons.push(`Photo observation (${obs}) requires visual confirmation.`);
-  }
-  return { photoConfirmations, photoFloor };
 }
 
 /**
@@ -341,36 +195,58 @@ function resolveIncidentType(ruleScan, model, overrides) {
 }
 
 /**
- * Resolve scalar text fields (location, onset, people, age) with evidence checking.
+ * Resolve verified medicalNoteFacts list from model evidence or raw clean notes.
  * @param {import("./types.js").GeminiExtraction | null} model
- * @param {import("./types.js").QuickModeAnswers | undefined} quickMode
- * @param {Record<string, string> | undefined} overrides
- * @param {string} normCombined
+ * @param {string} cleanNotes
+ * @param {string} normNotes
  * @param {string[]} notFoundInMessage
- * @returns {{ locationText: string, onsetText: string, peopleAffected: string, patientAgeGroup: string }}
+ * @returns {string[]}
  */
-function resolveScalarFields(model, quickMode, overrides, normCombined, notFoundInMessage) {
-  const modelLocation = model
-    ? pickVerifiedText(model.location_text, 160, normCombined, notFoundInMessage)
-    : "";
-  const locationText = sanitizeText(
-    overrides?.locationText ?? (modelLocation || quickMode?.location || ""),
-    160
-  );
-  const onsetText = model
-    ? pickVerifiedText(model.onset_text, 120, normCombined, notFoundInMessage)
-    : "";
-  const modelPeople = model
-    ? pickVerifiedText(model.people_affected, 40, normCombined, notFoundInMessage)
-    : "";
-  const peopleAffected =
-    sanitizeText(overrides?.peopleAffected ?? (quickMode?.peopleHurt || modelPeople), 40) ||
-    "unknown";
-  const modelAge = model
-    ? pickVerifiedText(model.patient_age_group, 40, normCombined, notFoundInMessage)
-    : "";
-  const patientAgeGroup = sanitizeText(overrides?.patientAgeGroup ?? modelAge, 40) || "unknown";
-  return { locationText, onsetText, peopleAffected, patientAgeGroup };
+function resolveMedicalNoteFacts(model, cleanNotes, normNotes, notFoundInMessage) {
+  if (model) {
+    return filterEvidenceList(model.medical_note_facts, normNotes, notFoundInMessage);
+  }
+  return cleanNotes ? [cleanNotes] : [];
+}
+
+/**
+ * Resolve consciousness, breathing, and bleeding tri-states consistently.
+ * @param {{
+ *   ruleScan: import("./types.js").RuleScanResult,
+ *   model: import("./types.js").GeminiExtraction | null,
+ *   quickMode: import("./types.js").QuickModeAnswers | undefined,
+ *   overrides: Record<string, string> | undefined,
+ *   contradictions: string[]
+ * }} args
+ * @returns {{ conscious: import("./types.js").TriState, breathing: import("./types.js").TriState, bleeding: import("./types.js").TriState }}
+ */
+function resolveVitalTriStates({ ruleScan, model, quickMode, overrides, contradictions }) {
+  return {
+    conscious: resolveTriState({
+      label: "consciousness",
+      overrideVal: /** @type {any} */ (overrides?.conscious),
+      quickVal: quickMode?.awake,
+      ruleVal: ruleScan.inferredConscious,
+      modelVal: model?.conscious,
+      contradictions,
+    }),
+    breathing: resolveTriState({
+      label: "breathing",
+      overrideVal: /** @type {any} */ (overrides?.breathing),
+      quickVal: quickMode?.breathing,
+      ruleVal: ruleScan.inferredBreathing,
+      modelVal: model?.breathing,
+      contradictions,
+    }),
+    bleeding: resolveTriState({
+      label: "bleeding",
+      overrideVal: /** @type {any} */ (overrides?.bleeding),
+      quickVal: quickMode?.heavyBleeding,
+      ruleVal: ruleScan.inferredBleeding,
+      modelVal: model?.bleeding,
+      contradictions,
+    }),
+  };
 }
 
 /**
@@ -395,41 +271,29 @@ function buildVerifiedForm({
   const normMessage = normalizeForEvidence(ruleScan.cleanMessage);
   const normNotes = normalizeForEvidence(ruleScan.cleanNotes);
   const normCombined = `${normMessage} ${normNotes}`.trim();
-  const scalars = resolveScalarFields(model, quickMode, overrides, normCombined, notFoundInMessage);
+  const scalars = resolveScalarFields({
+    model,
+    quickMode,
+    overrides,
+    normCombined,
+    notFoundInMessage,
+  });
+  const vitals = resolveVitalTriStates({ ruleScan, model, quickMode, overrides, contradictions });
+  const hazards = model ? filterEvidenceList(model.hazards, normCombined, notFoundInMessage) : [];
+  const symptoms = model ? filterEvidenceList(model.symptoms, normCombined, notFoundInMessage) : [];
+  const medicalNoteFacts = resolveMedicalNoteFacts(
+    model,
+    ruleScan.cleanNotes,
+    normNotes,
+    notFoundInMessage
+  );
   return {
     incidentType: resolveIncidentType(ruleScan, model, overrides),
     ...scalars,
-    conscious: resolveTriState(
-      "consciousness",
-      /** @type {any} */ (overrides?.conscious),
-      quickMode?.awake,
-      ruleScan.inferredConscious,
-      model?.conscious,
-      contradictions
-    ),
-    breathing: resolveTriState(
-      "breathing",
-      /** @type {any} */ (overrides?.breathing),
-      quickMode?.breathing,
-      ruleScan.inferredBreathing,
-      model?.breathing,
-      contradictions
-    ),
-    bleeding: resolveTriState(
-      "bleeding",
-      /** @type {any} */ (overrides?.bleeding),
-      quickMode?.heavyBleeding,
-      ruleScan.inferredBleeding,
-      model?.bleeding,
-      contradictions
-    ),
-    hazards: model ? filterEvidenceList(model.hazards, normCombined, notFoundInMessage) : [],
-    symptoms: model ? filterEvidenceList(model.symptoms, normCombined, notFoundInMessage) : [],
-    medicalNoteFacts: model
-      ? filterEvidenceList(model.medical_note_facts, normNotes, notFoundInMessage)
-      : ruleScan.cleanNotes
-        ? [ruleScan.cleanNotes]
-        : [],
+    ...vitals,
+    hazards,
+    symptoms,
+    medicalNoteFacts,
   };
 }
 
@@ -443,13 +307,9 @@ function buildVerifiedForm({
  * @param {string[] | undefined} params.confirmedPhotoObservations
  * @returns {import("./types.js").VerificationResult}
  */
-export function verifyExtraction({
-  ruleScan,
-  extraction,
-  quickMode,
-  confirmedOverrides,
-  confirmedPhotoObservations,
-}) {
+export function verifyExtraction(params) {
+  const { ruleScan, extraction, quickMode, confirmedOverrides, confirmedPhotoObservations } =
+    params;
   const model = isValidExtraction(extraction) ? extraction : null;
   /** @type {string[]} */
   const notFoundInMessage = [];
@@ -472,9 +332,7 @@ export function verifyExtraction({
   const triageLevel = computeFinalTriage({
     ruleScan,
     quickMode,
-    breathing: incidentForm.breathing,
-    conscious: incidentForm.conscious,
-    bleeding: incidentForm.bleeding,
+    ...incidentForm,
     photoFloor: photoData.photoFloor,
     suggestedTriage: model?.suggested_triage,
     reasons: explainabilityReasons,
