@@ -1,0 +1,91 @@
+/**
+ * Versioned Service Worker for Intake Bridge offline safety checks.
+ * Uses cache-first for static assets/domain/data and network-only for /api/*.
+ * @module web/sw
+ */
+
+const CACHE_VERSION = "intake-bridge-__BUILD_HASH__";
+const STATIC_ASSETS = [
+  "/",
+  "/index.html",
+  "/offline.html",
+  "/manifest.webmanifest",
+  "/__MAIN_CSS_ASSET__",
+  "/__PRINT_CSS_ASSET__",
+  "/js/app.js",
+  "/js/render.js",
+  "/js/quick-mode-ui.js",
+  "/js/reassess.js",
+  "/js/voice.js",
+  "/js/photos.js",
+  "/js/location.js",
+  "/js/share-ui.js",
+  "/domain/config.js",
+  "/domain/errors.js",
+  "/domain/guidance.js",
+  "/domain/i18n.js",
+  "/domain/quick-mode.js",
+  "/domain/reassess.js",
+  "/domain/report.js",
+  "/domain/rules.js",
+  "/domain/share.js",
+  "/domain/types.js",
+  "/domain/verifier.js",
+  "/data/guidance.json",
+  "/data/i18n.json",
+  "/icons/icon.svg",
+  "/icons/icon-192.png",
+  "/icons/icon-512.png",
+].map((item) => item.replace("/./", "/"));
+
+self.addEventListener("install", (event) => {
+  const swEvent = /** @type {any} */ (event);
+  swEvent.waitUntil(
+    caches
+      .open(CACHE_VERSION)
+      .then((cache) => cache.addAll(STATIC_ASSETS))
+      .then(() => {
+        const sw = /** @type {any} */ (self);
+        return sw.skipWaiting();
+      })
+  );
+});
+
+self.addEventListener("activate", (event) => {
+  const swEvent = /** @type {any} */ (event);
+  swEvent.waitUntil(
+    caches
+      .keys()
+      .then((keys) =>
+        Promise.all(keys.filter((key) => key !== CACHE_VERSION).map((key) => caches.delete(key)))
+      )
+      .then(() => {
+        const sw = /** @type {any} */ (self);
+        return sw.clients.claim();
+      })
+  );
+});
+
+self.addEventListener("fetch", (event) => {
+  const fetchEvent = /** @type {any} */ (event);
+  const req = fetchEvent.request;
+  if (req.method !== "GET") {
+    return;
+  }
+  const url = new URL(req.url);
+  if (url.origin !== self.location.origin || url.pathname.startsWith("/api/")) {
+    return;
+  }
+  fetchEvent.respondWith(
+    caches.match(req).then((cached) => {
+      if (cached) {
+        return cached;
+      }
+      return fetch(req).catch(() =>
+        req.mode === "navigate"
+          ? caches.match("/offline.html").then((page) => page ?? Response.error())
+          : Response.error()
+      );
+    })
+  );
+});

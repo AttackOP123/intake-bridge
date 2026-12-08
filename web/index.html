@@ -1,0 +1,429 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#0f766e" />
+    <meta
+      name="description"
+      content="Intake Bridge turns panicked emergency notes, speech, and photos into verified dispatch forms, triage levels, dispatcher scripts, official checklists, and paramedic handovers."
+    />
+    <title>Intake Bridge — Emergency Intake &amp; Dispatch Helper</title>
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="icon" href="./icons/icon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="./styles/main.css" />
+    <link rel="stylesheet" href="./styles/print.css" media="print" />
+  </head>
+  <body>
+    <a class="skip-link" href="#main-content">Skip to main content</a>
+
+    <header class="site-header">
+      <div class="container header-inner">
+        <div class="brand">
+          <span class="brand-mark" aria-hidden="true">+</span>
+          <div>
+            <h1>Intake Bridge</h1>
+            <p class="subtitle">Clear emergency steps &amp; dispatch brief</p>
+          </div>
+        </div>
+        <div class="header-controls">
+          <label class="sr-only" for="ui-lang-select">Language</label>
+          <select id="ui-lang-select" class="btn btn-secondary" aria-label="Interface language">
+            <option value="en">English</option>
+            <option value="hi">हिन्दी (Hindi)</option>
+            <option value="mr">मराठी (Marathi)</option>
+          </select>
+          <button
+            type="button"
+            id="emergency-mode-btn"
+            class="btn btn-secondary"
+            aria-pressed="false"
+          >
+            Emergency mode
+          </button>
+          <button
+            type="button"
+            id="theme-toggle-btn"
+            class="btn btn-secondary"
+            aria-pressed="false"
+          >
+            Dark theme
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main id="main-content" class="container">
+      <section class="safety-bar" aria-label="Emergency disclaimer and direct call">
+        <p class="disclaimer-text" id="global-disclaimer">
+          This tool does not contact emergency services and is not medical advice.
+        </p>
+        <a
+          id="top-call-112"
+          class="call-banner"
+          href="tel:112"
+          aria-label="Call 112 or your local emergency number"
+        >
+          <span aria-hidden="true">☎</span>
+          <span id="top-call-label">Call 112 (or your local emergency number)</span>
+        </a>
+      </section>
+
+      <div id="offline-indicator" class="notice hidden" role="status" aria-live="polite">
+        You are offline — running local safety rules and cached first-aid guidance.
+      </div>
+      <div id="sw-update-banner" class="notice hidden" role="status" aria-live="polite">
+        <span>An updated version of Intake Bridge is available.</span>
+        <button type="button" id="sw-reload-btn" class="btn btn-primary btn-sm">Reload</button>
+      </div>
+      <div id="mode-notice" class="notice hidden" role="status" aria-live="polite"></div>
+
+      <section class="card" aria-labelledby="quick-mode-heading">
+        <div class="section-head">
+          <div>
+            <h2 id="quick-mode-heading">Guided quick check (no typing needed)</h2>
+            <p class="subtitle">5 large-button safety questions — works completely offline.</p>
+          </div>
+          <button
+            type="button"
+            id="quick-mode-toggle-btn"
+            class="btn btn-primary"
+            aria-expanded="false"
+            aria-controls="quick-mode-panel"
+          >
+            Start quick check
+          </button>
+        </div>
+        <div id="quick-mode-panel" class="quick-panel hidden">
+          <p id="qm-progress" class="subtitle"></p>
+          <h3 id="qm-prompt"></h3>
+          <div id="qm-options" class="quick-options"></div>
+          <div class="quick-footer">
+            <button type="button" id="qm-back-btn" class="btn btn-secondary">Back</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="card" aria-labelledby="intake-heading">
+        <div class="section-head">
+          <h2 id="intake-heading">Tell us what happened</h2>
+          <button type="button" id="consent-open-btn" class="btn btn-link">
+            Privacy &amp; mode
+          </button>
+        </div>
+
+        <div class="examples-row" aria-label="Try a sample scenario">
+          <span class="examples-label">Examples:</span>
+          <button type="button" class="btn btn-chip example-btn" data-example="unresponsive">
+            Not breathing
+          </button>
+          <button type="button" class="btn btn-chip example-btn" data-example="snakebite">
+            Snakebite
+          </button>
+          <button type="button" class="btn btn-chip example-btn" data-example="chest_pain">
+            Chest pain
+          </button>
+          <button type="button" class="btn btn-chip example-btn" data-example="minor">
+            Minor cut
+          </button>
+        </div>
+
+        <form id="intake-form" novalidate>
+          <div class="field-group">
+            <div class="section-head">
+              <label for="message-input"
+                >What is happening? (required unless using quick check)</label
+              >
+              <div id="voice-controls" class="voice-controls hidden">
+                <label class="sr-only" for="voice-lang">Dictation language</label>
+                <select id="voice-lang" aria-label="Dictation language">
+                  <option value="en-IN">English (India)</option>
+                  <option value="hi-IN">Hindi</option>
+                  <option value="mr-IN">Marathi</option>
+                </select>
+                <button
+                  type="button"
+                  id="speak-btn"
+                  class="btn btn-secondary btn-sm"
+                  aria-pressed="false"
+                >
+                  Speak
+                </button>
+              </div>
+            </div>
+            <textarea
+              id="message-input"
+              name="message"
+              rows="4"
+              maxlength="3000"
+              aria-describedby="message-hint message-count voice-disclosure"
+              placeholder="Example: Man collapsed near Metro Gate 2, not responding, breathing is shallow..."
+            ></textarea>
+            <div class="field-meta">
+              <span id="message-hint">Any language, including Hinglish or Devanagari.</span>
+              <span id="message-count" aria-live="off">0 / 3000</span>
+            </div>
+            <p id="voice-disclosure" class="field-hint">
+              Voice note: when using Speak, some browsers send dictation audio to their speech
+              service. Intake Bridge never records or uploads audio.
+            </p>
+          </div>
+
+          <div class="field-group">
+            <label for="notes-input">Medical notes (optional)</label>
+            <textarea
+              id="notes-input"
+              name="medicalNotes"
+              rows="2"
+              maxlength="4000"
+              aria-describedby="notes-hint notes-count"
+              placeholder="Example: Takes blood pressure pills, allergic to penicillin, diabetic..."
+            ></textarea>
+            <div class="field-meta">
+              <span id="notes-hint">Shown verbatim in the handover brief.</span>
+              <span id="notes-count" aria-live="off">0 / 4000</span>
+            </div>
+          </div>
+
+          <div class="field-group">
+            <label for="photo-input"
+              >Scene photos (optional, up to 2 — EXIF &amp; GPS stripped)</label
+            >
+            <input id="photo-input" type="file" accept="image/*" capture="environment" multiple />
+            <div id="photo-previews" class="photo-previews" aria-live="polite"></div>
+          </div>
+
+          <div class="field-group">
+            <div class="btn-row">
+              <button type="button" id="add-location-btn" class="btn btn-secondary btn-sm">
+                Add my approximate location
+              </button>
+            </div>
+            <p id="location-helper-status" class="field-hint" aria-live="polite">
+              Optional: adds browser coordinates and maps link to script/share only (never sent to
+              server or Gemini).
+            </p>
+          </div>
+
+          <div class="form-actions">
+            <button type="submit" id="submit-btn" class="btn btn-primary">
+              Create dispatch &amp; safety check
+            </button>
+            <button type="button" id="clear-btn" class="btn btn-secondary">Clear</button>
+          </div>
+        </form>
+
+        <div id="status-region" class="status-region" role="status" aria-live="polite"></div>
+      </section>
+
+      <section id="results-section" class="results hidden" aria-labelledby="results-heading">
+        <h2 id="results-heading" tabindex="-1">Verified Emergency Summary</h2>
+
+        <div id="triage-banner" class="triage-banner"></div>
+        <div id="contradictions-box" class="alert-box hidden"></div>
+        <section id="photo-confirm-box" class="card hidden" aria-labelledby="photo-confirm-heading">
+          <h3 id="photo-confirm-heading">Confirm photo observations</h3>
+          <div id="photo-confirm-list"></div>
+        </section>
+
+        <section class="card" aria-labelledby="reassess-heading">
+          <h3 id="reassess-heading">Things changed? Reassess immediately</h3>
+          <div class="btn-row">
+            <button
+              type="button"
+              class="btn btn-secondary btn-sm reassess-preset-btn"
+              data-preset="unresponsive"
+            >
+              Now unresponsive
+            </button>
+            <button
+              type="button"
+              class="btn btn-secondary btn-sm reassess-preset-btn"
+              data-preset="not_breathing"
+            >
+              Stopped breathing
+            </button>
+            <button
+              type="button"
+              class="btn btn-secondary btn-sm reassess-preset-btn"
+              data-preset="heavy_bleeding"
+            >
+              Heavy bleeding started
+            </button>
+          </div>
+          <div class="reassess-custom">
+            <label class="sr-only" for="reassess-note-input">Update note</label>
+            <input
+              id="reassess-note-input"
+              type="text"
+              maxlength="300"
+              placeholder="Other change (e.g., woke up, moved indoors)"
+            />
+            <button type="button" id="reassess-submit-btn" class="btn btn-primary btn-sm">
+              Update status
+            </button>
+          </div>
+        </section>
+
+        <div class="grid-two">
+          <section class="card" aria-labelledby="script-heading">
+            <div class="section-head">
+              <h3 id="script-heading">Read this to the dispatcher</h3>
+              <div class="btn-row">
+                <button type="button" id="read-aloud-btn" class="btn btn-secondary btn-sm">
+                  Read aloud
+                </button>
+                <button type="button" id="copy-script-btn" class="btn btn-secondary btn-sm">
+                  Copy script
+                </button>
+              </div>
+            </div>
+            <ul id="dispatcher-script-list" class="provenance-list"></ul>
+          </section>
+
+          <section class="card" aria-labelledby="followup-heading">
+            <h3 id="followup-heading">Quick follow-up questions</h3>
+            <ul id="followup-list" class="plain-list"></ul>
+            <div id="not-found-box" class="sub-box hidden">
+              <h4>Not found in your message (excluded)</h4>
+              <ul id="not-found-list" class="plain-list"></ul>
+            </div>
+          </section>
+        </div>
+
+        <div class="grid-two">
+          <section id="checklist-section" class="card" aria-labelledby="checklist-heading">
+            <h3 id="checklist-heading">While you wait — Do</h3>
+            <ol id="checklist-items" class="step-list"></ol>
+          </section>
+
+          <section id="donot-section" class="card danger-card" aria-labelledby="donot-heading">
+            <h3 id="donot-heading">Do NOT do</h3>
+            <ul id="donot-items" class="step-list"></ul>
+          </section>
+        </div>
+
+        <section id="share-section" class="card" aria-labelledby="share-heading">
+          <h3 id="share-heading">Share summary (SMS / WhatsApp)</h3>
+          <div class="field-group">
+            <label class="checkbox-label" for="share-include-notes">
+              <input id="share-include-notes" type="checkbox" />
+              Include medical notes in shared text (photos are never shared)
+            </label>
+          </div>
+          <div class="btn-row">
+            <a
+              id="share-wa-link"
+              class="btn btn-secondary"
+              href="https://wa.me/"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Share via WhatsApp
+            </a>
+            <a id="share-sms-link" class="btn btn-secondary" href="sms:">Share via SMS</a>
+          </div>
+        </section>
+
+        <section class="card" aria-labelledby="why-heading">
+          <h3 id="why-heading">Why this result</h3>
+          <div id="why-panel"></div>
+        </section>
+
+        <section class="card" aria-labelledby="form-heading">
+          <div class="section-head">
+            <h3 id="form-heading">Dispatch-ready incident form (editable)</h3>
+            <button type="button" id="recheck-btn" class="btn btn-primary btn-sm">
+              Re-check (local, no AI)
+            </button>
+          </div>
+          <div class="form-grid">
+            <div class="field-group">
+              <label for="edit-incident-type">Incident type</label>
+              <select id="edit-incident-type"></select>
+            </div>
+            <div class="field-group">
+              <label for="edit-location">Location</label>
+              <input id="edit-location" type="text" maxlength="160" />
+            </div>
+            <div class="field-group">
+              <label for="edit-people">People affected</label>
+              <input id="edit-people" type="text" maxlength="40" />
+            </div>
+            <div class="field-group">
+              <label for="edit-conscious">Awake / conscious</label>
+              <select id="edit-conscious">
+                <option value="yes">Yes</option>
+                <option value="no">No</option>
+                <option value="unknown">Not sure / unknown</option>
+              </select>
+            </div>
+            <div class="field-group">
+              <label for="edit-breathing">Breathing normally</label>
+              <select id="edit-breathing">
+                <option value="yes">Yes</option>
+                <option value="no">No</option>
+                <option value="unknown">Not sure / unknown</option>
+              </select>
+            </div>
+            <div class="field-group">
+              <label for="edit-bleeding">Bleeding</label>
+              <select id="edit-bleeding">
+                <option value="yes">Yes</option>
+                <option value="no">No</option>
+                <option value="unknown">Not sure / unknown</option>
+              </select>
+            </div>
+          </div>
+        </section>
+
+        <section class="card print-handover" aria-labelledby="handover-heading">
+          <div class="section-head">
+            <h3 id="handover-heading">One-page paramedic handover brief</h3>
+            <div class="btn-row">
+              <button type="button" id="copy-handover-btn" class="btn btn-secondary btn-sm">
+                Copy handover
+              </button>
+              <button type="button" id="print-handover-btn" class="btn btn-secondary btn-sm">
+                Print handover
+              </button>
+            </div>
+          </div>
+          <ul id="handover-list" class="provenance-list"></ul>
+        </section>
+      </section>
+    </main>
+
+    <footer class="site-footer container">
+      <p>
+        Intake Bridge — Zero tracking, nothing stored. Guidance data marked for clinical review;
+        always follow local emergency dispatchers.
+      </p>
+    </footer>
+
+    <dialog id="consent-dialog" aria-labelledby="consent-title">
+      <div class="dialog-body">
+        <h2 id="consent-title">Before you start</h2>
+        <p>
+          To structure messy notes, Intake Bridge can send your text, medical notes, and optional
+          photos to the Gemini API over HTTPS. <strong>Nothing is stored</strong> on our servers.
+        </p>
+        <p>
+          <strong>This tool is not an emergency service and does not replace calling 112.</strong>
+          Demo notice: do not enter real personal health information unless you are experiencing a
+          real emergency.
+        </p>
+        <div class="dialog-actions">
+          <button type="button" id="consent-accept-btn" class="btn btn-primary">
+            Continue with AI + safety rules
+          </button>
+          <button type="button" id="consent-offline-btn" class="btn btn-secondary">
+            Use offline checks only
+          </button>
+        </div>
+      </div>
+    </dialog>
+
+    <script type="module" src="./js/app.js"></script>
+  </body>
+</html>

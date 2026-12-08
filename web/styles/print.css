@@ -1,0 +1,29 @@
+@page {
+  size: A4;
+  margin: 12mm;
+}
+
+body {
+  background: #ffffff !important;
+  color: #000000 !important;
+  font-size: 11pt !important;
+}
+
+.site-header,
+.examples-row,
+#intake-form,
+.btn,
+.site-footer,
+dialog {
+  display: none !important;
+}
+
+.card,
+.triage-banner {
+  border: 1px solid #000000 !important;
+  break-inside: avoid;
+}
+
+.print-handover {
+  display: block !important;
+}
