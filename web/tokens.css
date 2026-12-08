@@ -1,43 +1,49 @@
 /**
- * Single source of truth for Intake Bridge visual design tokens across Light, Dark,
- * Auto, Emergency, High-Contrast, and Forced-Colors modes.
+ * Single source of truth for Intake Bridge visual design tokens across Dark-first,
+ * Light, Auto, Emergency, High-Contrast, and Forced-Colors modes.
  */
 
-:root {
-  color-scheme: light dark;
+:root,
+:root[data-theme="dark"] {
+  color-scheme: dark;
 
-  /* Light theme — warm skin-tone cream */
-  --bg: #f6e7da;
-  --surface: #fcf2e8;
-  --surface-alt: #eedbca;
-  --text: #2a2018;
-  --muted: #5a4838;
-  --border: #8b735e;
+  /* Dark theme (default — lifted blue) */
+  --bg: #1f2d45;
+  --surface: #293b59;
+  --raised: #33476a;
+  --surface-alt: #33476a;
+  --text: #eaf0f8;
+  --muted: #bac8dc;
+  --divider: #5b7197;
+  --control-border: #7f98c2;
+  --border: #7f98c2;
 
-  --critical: #b3261e;
-  --critical-tint: #fbdad6;
-  --critical-on-solid: #fcf2e8;
+  --critical: #ff9f98;
+  --critical-tint: #4d3042;
+  --critical-on-solid: #14202f;
 
-  --urgent: #8f4a00;
-  --urgent-tint: #fbe3c4;
-  --missing-bg: #ffe3a3;
-  --missing-text: #2a2018;
+  --urgent: #ffc571;
+  --urgent-tint: #4a3e2a;
+  --missing-bg: #4a3e2a;
+  --missing-text: #eaf0f8;
 
-  --info: #1d5fa6;
-  --info-tint: #d9e7f8;
+  --info: #9ccbff;
+  --info-tint: #2f4c78;
 
-  --verified: #1d6a39;
-  --verified-tint: #d7eedd;
+  --verified: #93dea9;
+  --verified-tint: #25483d;
 
-  --ai: #5a3e9e;
-  --ai-tint: #e6dff7;
+  --ai: #cbbbff;
+  --ai-tint: #43407a;
 
-  --teal: #0e6b6b;
-  --teal-on-solid: #fcf2e8;
+  --action: #74ddd5;
+  --teal: #74ddd5;
+  --text-on-solid: #14202f;
+  --teal-on-solid: #14202f;
 
-  --focus: #0b57d0;
-  --backdrop: color-mix(in srgb, #2a2018 58%, transparent);
-  --shadow-color: color-mix(in srgb, #2a2018 14%, transparent);
+  --focus: #b5d3ff;
+  --backdrop: color-mix(in srgb, #14202f 76%, transparent);
+  --shadow-color: color-mix(in srgb, #14202f 42%, transparent);
 
   /* Typography & Devanagari-capable system stacks */
   --font-sans:
@@ -55,7 +61,7 @@
   --line-height-indic: 1.6;
   --font-scale: 1;
 
-  /* Spacing, radii, borders, elevation, motion */
+  /* 4/8px spacing, radii, borders, elevation, motion */
   --space-1: 0.25rem;
   --space-2: 0.5rem;
   --space-3: 0.75rem;
@@ -78,75 +84,87 @@
   --duration-pulse: 1400ms;
 }
 
-:root[data-theme="dark"] {
-  color-scheme: dark;
-  --bg: #2b303a;
-  --surface: #363c48;
-  --surface-alt: #414856;
-  --text: #f2eee7;
-  --muted: #c9c3b9;
-  --border: #8891a0;
+:root[data-theme="light"] {
+  color-scheme: light;
 
-  --critical: #ff9f98;
-  --critical-tint: #4f2e31;
-  --critical-on-solid: #2b303a;
+  /* Light theme — soft skin-tone cream */
+  --bg: #f6e7da;
+  --surface: #fcf2e8;
+  --raised: #f4e6d8;
+  --surface-alt: #eedbca;
+  --text: #2a2018;
+  --muted: #5a4838;
+  --divider: #e4d3c2;
+  --control-border: #8f7864;
+  --border: #8f7864;
 
-  --urgent: #ffc571;
-  --urgent-tint: #4b3a1f;
-  --missing-bg: #5a4a1e;
-  --missing-text: #f2eee7;
+  --critical: #b3261e;
+  --critical-tint: #fbdad6;
+  --critical-on-solid: #fcf2e8;
 
-  --info: #92bfff;
-  --info-tint: #2c405e;
+  --urgent: #8f4a00;
+  --urgent-tint: #fbe3c4;
+  --missing-bg: #ffe3a3;
+  --missing-text: #2a2018;
 
-  --verified: #92dba8;
-  --verified-tint: #2a4636;
+  --info: #1d5fa6;
+  --info-tint: #d9e7f8;
 
-  --ai: #c6b5ff;
-  --ai-tint: #40386b;
+  --verified: #1d6a39;
+  --verified-tint: #d7eedd;
 
-  --teal: #74d8d2;
-  --teal-on-solid: #2b303a;
+  --ai: #5a3e9e;
+  --ai-tint: #e6dff7;
 
-  --focus: #a8c7fa;
-  --backdrop: color-mix(in srgb, #2b303a 76%, transparent);
-  --shadow-color: color-mix(in srgb, #2b303a 42%, transparent);
+  --action: #0e6b6b;
+  --teal: #0e6b6b;
+  --text-on-solid: #fcf2e8;
+  --teal-on-solid: #fcf2e8;
+
+  --focus: #0b57d0;
+  --backdrop: color-mix(in srgb, #2a2018 58%, transparent);
+  --shadow-color: color-mix(in srgb, #2a2018 14%, transparent);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    color-scheme: dark;
-    --bg: #2b303a;
-    --surface: #363c48;
-    --surface-alt: #414856;
-    --text: #f2eee7;
-    --muted: #c9c3b9;
-    --border: #8891a0;
+@media (prefers-color-scheme: light) {
+  :root[data-theme="auto"] {
+    color-scheme: light;
+    --bg: #f6e7da;
+    --surface: #fcf2e8;
+    --raised: #f4e6d8;
+    --surface-alt: #eedbca;
+    --text: #2a2018;
+    --muted: #5a4838;
+    --divider: #e4d3c2;
+    --control-border: #8f7864;
+    --border: #8f7864;
 
-    --critical: #ff9f98;
-    --critical-tint: #4f2e31;
-    --critical-on-solid: #2b303a;
+    --critical: #b3261e;
+    --critical-tint: #fbdad6;
+    --critical-on-solid: #fcf2e8;
 
-    --urgent: #ffc571;
-    --urgent-tint: #4b3a1f;
-    --missing-bg: #5a4a1e;
-    --missing-text: #f2eee7;
+    --urgent: #8f4a00;
+    --urgent-tint: #fbe3c4;
+    --missing-bg: #ffe3a3;
+    --missing-text: #2a2018;
 
-    --info: #92bfff;
-    --info-tint: #2c405e;
+    --info: #1d5fa6;
+    --info-tint: #d9e7f8;
 
-    --verified: #92dba8;
-    --verified-tint: #2a4636;
+    --verified: #1d6a39;
+    --verified-tint: #d7eedd;
 
-    --ai: #c6b5ff;
-    --ai-tint: #40386b;
+    --ai: #5a3e9e;
+    --ai-tint: #e6dff7;
 
-    --teal: #74d8d2;
-    --teal-on-solid: #2b303a;
+    --action: #0e6b6b;
+    --teal: #0e6b6b;
+    --text-on-solid: #fcf2e8;
+    --teal-on-solid: #fcf2e8;
 
-    --focus: #a8c7fa;
-    --backdrop: color-mix(in srgb, #2b303a 76%, transparent);
-    --shadow-color: color-mix(in srgb, #2b303a 42%, transparent);
+    --focus: #0b57d0;
+    --backdrop: color-mix(in srgb, #2a2018 58%, transparent);
+    --shadow-color: color-mix(in srgb, #2a2018 14%, transparent);
   }
 }
 
@@ -157,7 +175,10 @@
 }
 
 @media (prefers-contrast: more) {
-  :root {
+  :root,
+  :root[data-theme="light"],
+  :root[data-theme="auto"] {
+    --control-border: var(--text);
     --border: var(--text);
     --muted: var(--text);
     --border-width: 3px;
@@ -166,12 +187,17 @@
 
 @media (forced-colors: active) {
   :root,
-  :root[data-theme="dark"] {
+  :root[data-theme="dark"],
+  :root[data-theme="light"],
+  :root[data-theme="auto"] {
     --bg: Canvas;
     --surface: Canvas;
+    --raised: Canvas;
     --surface-alt: Canvas;
     --text: CanvasText;
     --muted: CanvasText;
+    --divider: CanvasText;
+    --control-border: CanvasText;
     --border: CanvasText;
     --critical: Highlight;
     --critical-tint: Canvas;
@@ -186,7 +212,9 @@
     --verified-tint: Canvas;
     --ai: LinkText;
     --ai-tint: Canvas;
+    --action: ButtonFace;
     --teal: ButtonFace;
+    --text-on-solid: ButtonText;
     --teal-on-solid: ButtonText;
     --focus: Highlight;
   }

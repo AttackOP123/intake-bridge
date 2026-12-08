@@ -25,6 +25,7 @@ const STATIC_ASSETS = [
   "/js/checklist-ui.js",
   "/js/cpr-helper.js",
   "/js/stepper.js",
+  "/js/theme-init.js",
   "/domain/checklist-state.js",
   "/domain/config.js",
   "/domain/cpr-scheduler.js",

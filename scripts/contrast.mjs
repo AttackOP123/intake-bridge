@@ -71,15 +71,32 @@ function extractHexTokens(blockBody) {
  * @returns {{ light: Record<string, string>, dark: Record<string, string> }}
  */
 export function parseTokenBlocks(cssText) {
-  const lightMatch = /:root\s*\{([^}]*)\}/i.exec(cssText);
-  const darkMatch = /:root\[data-theme="dark"\]\s*\{([^}]*)\}/i.exec(cssText);
-  if (!lightMatch || !darkMatch) {
-    throw new Error('Could not locate :root and :root[data-theme="dark"] blocks in tokens.css');
+  const rootDarkMatch = /:root\s*,\s*:root\[data-theme="dark"\]\s*\{([^}]*)\}/i.exec(cssText);
+  const rootMatch = /:root\s*\{([^}]*)\}/i.exec(cssText);
+  const lightOverrideMatch = /:root\[data-theme="light"\]\s*\{([^}]*)\}/i.exec(cssText);
+  const darkOverrideMatch = /:root\[data-theme="dark"\]\s*\{([^}]*)\}/i.exec(cssText);
+
+  if (rootDarkMatch && lightOverrideMatch) {
+    return {
+      dark: extractHexTokens(rootDarkMatch[1]),
+      light: extractHexTokens(lightOverrideMatch[1]),
+    };
   }
-  return {
-    light: extractHexTokens(lightMatch[1]),
-    dark: extractHexTokens(darkMatch[1]),
-  };
+  if (rootMatch && lightOverrideMatch) {
+    return {
+      dark: extractHexTokens(rootMatch[1]),
+      light: extractHexTokens(lightOverrideMatch[1]),
+    };
+  }
+  if (rootMatch && darkOverrideMatch) {
+    return {
+      light: extractHexTokens(rootMatch[1]),
+      dark: extractHexTokens(darkOverrideMatch[1]),
+    };
+  }
+  throw new Error(
+    'Could not locate Dark and Light token blocks (:root / :root[data-theme="light"]) in tokens.css'
+  );
 }
 
 /** @type {readonly { label: string, fg: string, bg: string, minRatio: number, kind: string }[]} */

@@ -2,8 +2,10 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#0E6B6B" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="dark light" />
+    <meta name="theme-color" content="#1F2D45" data-dark="#1F2D45" data-light="#F6E7DA" />
+    <script src="./js/theme-init.js"></script>
     <meta
       name="description"
       content="Intake Bridge turns panicked emergency notes, speech, and photos into verified dispatch forms, triage levels, dispatcher scripts, official checklists, and paramedic handovers."
@@ -165,7 +167,14 @@
             <option value="hi">हिन्दी (Hindi)</option>
             <option value="mr">मराठी (Marathi)</option>
           </select>
-          <button type="button" id="theme-toggle-btn" class="btn btn-secondary">Theme: Auto</button>
+          <button
+            type="button"
+            id="theme-toggle-btn"
+            class="btn btn-secondary"
+            aria-label="Theme: Dark. Activate to switch theme."
+          >
+            Theme: Dark
+          </button>
           <button
             type="button"
             id="emergency-mode-btn"

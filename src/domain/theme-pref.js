@@ -1,27 +1,27 @@
 /**
- * Pure theme and motion preference state helpers for Auto/Light/Dark cycling.
- * Keeps UI preference resolution deterministic and testable without DOM APIs.
+ * Pure dark-first theme and preference state helpers (Dark -> Light -> Auto).
+ * First visit defaults to dark regardless of system setting; deterministic without DOM APIs.
  * @module domain/theme-pref
  */
 
-/** @typedef {"auto" | "light" | "dark"} ThemePreference */
+/** @typedef {"dark" | "light" | "auto"} ThemePreference */
 
-const THEME_CYCLE = Object.freeze(/** @type {const} */ (["auto", "light", "dark"]));
+const THEME_CYCLE = Object.freeze(/** @type {const} */ (["dark", "light", "auto"]));
 
 /**
- * Normalize raw stored theme string to a valid ThemePreference.
+ * Normalize raw stored theme string to a valid ThemePreference (dark-first default).
  * @param {string | null | undefined} raw
  * @returns {ThemePreference}
  */
 export function normalizeThemePreference(raw) {
-  if (raw === "light" || raw === "dark" || raw === "auto") {
+  if (raw === "dark" || raw === "light" || raw === "auto") {
     return raw;
   }
-  return "auto";
+  return "dark";
 }
 
 /**
- * Advance theme preference in order: auto -> light -> dark -> auto.
+ * Advance theme preference in order: dark -> light -> auto -> dark.
  * @param {ThemePreference} current
  * @returns {ThemePreference}
  */
@@ -34,17 +34,17 @@ export function cycleThemePreference(current) {
  * Resolve effective visual theme given user preference and OS dark-mode flag.
  * @param {ThemePreference} preference
  * @param {boolean} systemPrefersDark
- * @returns {"light" | "dark"}
+ * @returns {"dark" | "light"}
  */
 export function resolveEffectiveTheme(preference, systemPrefersDark) {
-  if (preference === "light" || preference === "dark") {
+  if (preference === "dark" || preference === "light") {
     return preference;
   }
   return systemPrefersDark ? "dark" : "light";
 }
 
 /**
- * Format accessible label for the theme toggle button.
+ * Format compact button label for the theme toggle.
  * @param {ThemePreference} preference
  * @returns {string}
  */
@@ -52,8 +52,22 @@ export function formatThemeButtonLabel(preference) {
   if (preference === "light") {
     return "Theme: Light";
   }
-  if (preference === "dark") {
-    return "Theme: Dark";
+  if (preference === "auto") {
+    return "Theme: Auto";
   }
-  return "Theme: Auto";
+  return "Theme: Dark";
+}
+
+/**
+ * Format explicit accessible label announcing both mode and resolved theme.
+ * @param {ThemePreference} preference
+ * @param {"dark" | "light"} effectiveTheme
+ * @returns {string}
+ */
+export function formatThemeAriaLabel(preference, effectiveTheme) {
+  const active = effectiveTheme === "light" ? "light" : "dark";
+  if (preference === "auto") {
+    return `Theme: Auto (currently ${active}). Activate to switch theme.`;
+  }
+  return `Theme: ${active === "light" ? "Light" : "Dark"}. Activate to switch theme.`;
 }

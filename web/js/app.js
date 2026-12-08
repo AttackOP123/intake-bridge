@@ -11,8 +11,10 @@ import { buildCheckReport } from "../domain/report.js";
 import { scanRedFlags } from "../domain/rules.js";
 import {
   cycleThemePreference,
+  formatThemeAriaLabel,
   formatThemeButtonLabel,
   normalizeThemePreference,
+  resolveEffectiveTheme,
 } from "../domain/theme-pref.js";
 import { formatElapsedClock } from "../domain/timer.js";
 import { verifyExtraction } from "../domain/verifier.js";
@@ -40,6 +42,32 @@ const EXAMPLES = {
     notes: "",
   },
 };
+
+/**
+ * Safely read a localStorage string key without throwing in restricted storage contexts.
+ * @param {string} key
+ * @returns {string | null}
+ */
+function readStorage(key) {
+  try {
+    return window.localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Safely write a localStorage string key without throwing in restricted storage contexts.
+ * @param {string} key
+ * @param {string} value
+ */
+function writeStorage(key, value) {
+  try {
+    window.localStorage.setItem(key, value);
+  } catch {
+    // Preference persistence is optional.
+  }
+}
 
 /** @type {{
  *   offlineOnly: boolean,
@@ -71,7 +99,7 @@ const state = {
   cprModule: null,
   confirmedPhotos: new Set(),
   clientLocationLine: "",
-  themePref: normalizeThemePreference(window.localStorage.getItem("intake_bridge_theme")),
+  themePref: normalizeThemePreference(readStorage("intake_bridge_theme")),
 };
 
 /**
@@ -588,36 +616,47 @@ function setupInputsAndLazyFeatures() {
 }
 
 /**
- * Apply theme preference (auto/light/dark) and reduce-motion attribute.
+ * Apply theme preference (dark/light/auto), meta theme-color, accessible label, and motion.
  */
 function applyUiPreferences() {
-  if (state.themePref === "auto") {
-    document.documentElement.removeAttribute("data-theme");
-  } else {
-    document.documentElement.setAttribute("data-theme", state.themePref);
+  document.documentElement.setAttribute("data-theme", state.themePref);
+  const systemDark = Boolean(window.matchMedia?.("(prefers-color-scheme: dark)").matches);
+  const effective = resolveEffectiveTheme(state.themePref, systemDark);
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) {
+    const color =
+      effective === "light" ? meta.getAttribute("data-light") : meta.getAttribute("data-dark");
+    if (color) {
+      meta.setAttribute("content", color);
+    }
   }
   const themeBtn = document.getElementById("theme-toggle-btn");
   if (themeBtn) {
     themeBtn.textContent = formatThemeButtonLabel(state.themePref);
+    themeBtn.setAttribute("aria-label", formatThemeAriaLabel(state.themePref, effective));
   }
-  const reduced = window.localStorage.getItem("intake_bridge_motion") === "reduced";
+  const reduced = readStorage("intake_bridge_motion") === "reduced";
   document.documentElement.setAttribute("data-reduced-motion", reduced ? "true" : "false");
   document.getElementById("reduce-motion-btn")?.setAttribute("aria-pressed", String(reduced));
 }
 
 /**
- * Initialize header controls (language, Auto/Light/Dark theme, Emergency mode, Reduce motion).
+ * Initialize header controls (language, Dark/Light/Auto theme, Emergency mode, Reduce motion).
  */
 function setupHeaderControls() {
   applyUiPreferences();
+  window
+    .matchMedia?.("(prefers-color-scheme: dark)")
+    .addEventListener("change", applyUiPreferences);
   document.getElementById("ui-lang-select")?.addEventListener("change", (ev) => {
     const sel = /** @type {HTMLSelectElement} */ (ev.currentTarget);
     void switchLanguage(sel.value);
   });
   document.getElementById("theme-toggle-btn")?.addEventListener("click", () => {
     state.themePref = cycleThemePreference(state.themePref);
-    window.localStorage.setItem("intake_bridge_theme", state.themePref);
+    writeStorage("intake_bridge_theme", state.themePref);
     applyUiPreferences();
+    announceStatus(`${formatThemeButtonLabel(state.themePref)}.`);
   });
   document.getElementById("emergency-mode-btn")?.addEventListener("click", (ev) => {
     const btn = /** @type {HTMLButtonElement} */ (ev.currentTarget);
@@ -627,7 +666,7 @@ function setupHeaderControls() {
   });
   document.getElementById("reduce-motion-btn")?.addEventListener("click", () => {
     const active = document.documentElement.getAttribute("data-reduced-motion") === "true";
-    window.localStorage.setItem("intake_bridge_motion", active ? "full" : "reduced");
+    writeStorage("intake_bridge_motion", active ? "full" : "reduced");
     applyUiPreferences();
   });
 }
